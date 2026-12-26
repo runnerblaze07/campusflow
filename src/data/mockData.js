@@ -317,63 +317,6 @@ export const INITIAL_ROOMS = [
   },
 ];
 
-export const INITIAL_LEADERBOARD = [
-  {
-    rank: 1,
-    name: "Ashoka Bhawan",
-    type: "Hostel",
-    xp: 1520,
-    avgResponseHours: 2.4,
-    resolvedCount: 48,
-    badge: "Top Resolver",
-  },
-  {
-    rank: 2,
-    name: "Campus IT & Network Centre",
-    type: "Office",
-    xp: 1410,
-    avgResponseHours: 2.9,
-    resolvedCount: 42,
-    badge: "Fastest",
-  },
-  {
-    rank: 3,
-    name: "Kaveri Bhawan",
-    type: "Hostel",
-    xp: 1290,
-    avgResponseHours: 3.6,
-    resolvedCount: 37,
-    badge: "Verified",
-  },
-  {
-    rank: 4,
-    name: "Ashoka Bhawan Mess",
-    type: "Mess",
-    xp: 1120,
-    avgResponseHours: 4.5,
-    resolvedCount: 31,
-    badge: "Cleanest",
-  },
-  {
-    rank: 5,
-    name: "Estate & Maintenance Office",
-    type: "Office",
-    xp: 980,
-    avgResponseHours: 5.8,
-    resolvedCount: 28,
-    badge: "Most Active",
-  },
-  {
-    rank: 6,
-    name: "Vikram Bhawan",
-    type: "Hostel",
-    xp: 830,
-    avgResponseHours: 7.2,
-    resolvedCount: 21,
-    badge: "Rising",
-  },
-];
-
 export const CAMPUS_BLOCKS = [
   {
     id: "BLK-01",

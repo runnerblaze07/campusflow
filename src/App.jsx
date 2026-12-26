@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useApp } from './context/AppContext';
 import { generateCampusReport } from './utils/reportGenerator';
+import TicketStatsBar from './components/TicketStatsBar';
+import CampusHeatmap from './components/CampusHeatmap';
 
 const PRIORITY_BADGE = {
   Critical: 'border-red-900/70 bg-red-950/60 text-red-400',
@@ -36,6 +38,7 @@ export default function App() {
     tickets,
     bookings,
     rooms,
+    campusBlocks,
     submitTicket,
     verifyTicket,
     resolveTicket,
@@ -258,15 +261,26 @@ export default function App() {
           </section>
         )}
 
-        {/* Tab 2: Live Tickets (Structured Table) */}
+        {/* Tab 2: Live Tickets (Stats + Heatmap + Structured Table) */}
         {activeTab === 'tickets' && (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-zinc-100">Live Tickets</h2>
-              <span className="text-xs text-zinc-400">
-                Role: <span className="text-zinc-200">{role}</span>
-              </span>
-            </div>
+          <section className="space-y-6">
+            <TicketStatsBar
+              issues={tickets.map((t) => ({
+                ...t,
+                status: t.status === 'resolved' ? 'Resolved' : 'Open',
+                duplicateCount: t.reportCount ?? t.duplicateCount ?? 1,
+              }))}
+            />
+
+            <CampusHeatmap blocks={campusBlocks} />
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-zinc-100">Live Tickets</h2>
+                <span className="text-xs text-zinc-400">
+                  Role: <span className="text-zinc-200">{role}</span>
+                </span>
+              </div>
 
             <div className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900/70">
               <table className="w-full border-collapse text-left text-sm">
@@ -350,6 +364,7 @@ export default function App() {
                   })}
                 </tbody>
               </table>
+            </div>
             </div>
           </section>
         )}
