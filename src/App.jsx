@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Calendar,
   CheckCircle2,
+  ClipboardCheck,
   FileDown,
   Image as ImageIcon,
   Layers,
@@ -147,6 +148,25 @@ export default function App() {
     [tickets]
   );
 
+  const pendingBookings = useMemo(
+    () => bookings.filter((b) => b.approvalStatus === 'Pending'),
+    [bookings]
+  );
+
+  const decidedBookings = useMemo(
+    () =>
+      bookings.filter(
+        (b) => b.approvalStatus === 'Approved' || b.approvalStatus === 'Rejected'
+      ),
+    [bookings]
+  );
+
+  useEffect(() => {
+    if (activeTab === 'approvals' && role !== 'faculty_admin') {
+      setActiveTab('tickets');
+    }
+  }, [activeTab, role]);
+
   const departmentOptions = useMemo(() => {
     const set = new Set([...(departments || []), ...tickets.map((t) => t.department).filter(Boolean)]);
     return ['All', ...Array.from(set)];
@@ -258,6 +278,16 @@ export default function App() {
     { id: 'report', label: 'Report Issue', icon: Plus },
     { id: 'tickets', label: 'Live Tickets', icon: ListChecks, badge: openTicketCount },
     { id: 'bookings', label: 'Book Resource', icon: Calendar },
+    ...(role === 'faculty_admin'
+      ? [
+          {
+            id: 'approvals',
+            label: 'Approvals',
+            icon: ClipboardCheck,
+            badge: pendingBookings.length,
+          },
+        ]
+      : []),
   ];
 
   const pageMeta = {
@@ -272,6 +302,10 @@ export default function App() {
     bookings: {
       title: 'Resource Scheduling',
       subtitle: 'Reserve campus halls and labs with automatic conflict detection.',
+    },
+    approvals: {
+      title: 'Booking Approvals',
+      subtitle: 'Review and action pending club room & venue requests.',
     },
   }[activeTab];
 
@@ -580,16 +614,20 @@ export default function App() {
             <section className="space-y-6">
               <TicketStatsBar issues={normalizedIssues} />
 
-              <div className="grid gap-6 lg:grid-cols-2">
-                <CampusHeatmap
-                  blocks={campusBlocks}
-                  issues={normalizedIssues}
-                  selectedBlock={selectedBlock}
-                  onSelectBlock={(block) =>
-                    setSelectedBlock((prev) => (prev === block ? null : block))
-                  }
-                />
-                <DepartmentChart issues={normalizedIssues} />
+              <div className="grid gap-5 lg:grid-cols-12">
+                <div className="lg:col-span-7">
+                  <CampusHeatmap
+                    blocks={campusBlocks}
+                    issues={normalizedIssues}
+                    selectedBlock={selectedBlock}
+                    onSelectBlock={(block) =>
+                      setSelectedBlock((prev) => (prev === block ? null : block))
+                    }
+                  />
+                </div>
+                <div className="lg:col-span-5">
+                  <DepartmentChart issues={normalizedIssues} />
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -1024,6 +1062,111 @@ export default function App() {
                       </div>
                     ))}
                   </div>
+                </div>
+              </div>
+            </section>
+          )}
+          {/* Tab 4: Faculty Admin Approvals */}
+          {activeTab === 'approvals' && role === 'faculty_admin' && (
+            <section className="space-y-6">
+              <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-[#161616] dark:text-white">
+                    Pending Club Booking Requests
+                  </h2>
+                  <span className="text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
+                    {pendingBookings.length} pending
+                  </span>
+                </div>
+
+                {pendingBookings.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                    All caught up — no pending booking requests.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-[#EEDBBF] text-xs uppercase tracking-wider text-neutral-500 dark:border-[#35302B] dark:text-neutral-400">
+                          <th className="py-3 pr-4 font-medium">Room</th>
+                          <th className="px-4 py-3 font-medium">Club / Society</th>
+                          <th className="px-4 py-3 font-medium">Requested Slot</th>
+                          <th className="px-4 py-3 font-medium">Status</th>
+                          <th className="py-3 pl-4 text-right font-medium">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
+                        {pendingBookings.map((b) => (
+                          <tr key={b.id}>
+                            <td className="py-3.5 pr-4 font-semibold text-[#161616] dark:text-white">
+                              {b.room}
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-neutral-600 dark:text-neutral-300">
+                              {b.bookedBy} · {b.purpose}
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
+                              {b.date} ({b.startTime}–{b.endTime})
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                                Pending
+                              </span>
+                            </td>
+                            <td className="py-3.5 pl-4 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => updateBookingStatus(b.id, 'Approved')}
+                                  className="rounded-full bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => updateBookingStatus(b.id, 'Rejected')}
+                                  className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
+                <h3 className="mb-3 text-sm font-semibold text-[#161616] dark:text-white">
+                  Recent Decisions
+                </h3>
+                <div className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
+                  {decidedBookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-[#161616] dark:text-white">
+                          {b.room}
+                        </p>
+                        <p className="text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
+                          {b.bookedBy} · {b.date} ({b.startTime}–{b.endTime})
+                        </p>
+                      </div>
+                      <span
+                        className={`text-xs font-semibold ${
+                          b.approvalStatus === 'Approved'
+                            ? 'text-[#4D8B86] dark:text-[#72B0AB]'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                      >
+                        {b.approvalStatus}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </div>
             </section>

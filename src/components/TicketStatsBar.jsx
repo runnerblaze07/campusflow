@@ -1,88 +1,60 @@
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ClipboardList,
-  Layers,
-} from "lucide-react";
-
 export default function TicketStatsBar({ issues = [] }) {
   const openTickets = issues.filter((i) => i.status !== "Resolved").length;
   const criticalUrgent = issues.filter(
     (i) => i.status !== "Resolved" && (i.priority === "Critical" || i.slaHours <= 2)
   ).length;
-  const clusteredIssues = issues.filter((i) => (i.duplicateCount ?? 1) > 1);
-  const clusteredCount = clusteredIssues.length;
-  const groupedReports = clusteredIssues.reduce(
-    (sum, i) => sum + (i.duplicateCount ?? 1),
-    0
-  );
+  const clusteredCount = issues.filter((i) => (i.duplicateCount ?? 1) > 1).length;
   const resolvedCount = issues.filter((i) => i.status === "Resolved").length;
 
   const stats = [
     {
       label: "Open Tickets",
       value: openTickets,
-      badge: `${issues.length} total`,
-      badgeClass: "bg-[#FFEDD1] text-[#161616]",
-      icon: ClipboardList,
+      sub: `${issues.length} total`,
+      valueClass: "text-[#161616] dark:text-white",
     },
     {
-      label: "Critical / Urgent",
+      label: "Critical (≤2h SLA)",
       value: criticalUrgent,
-      badge: "≤ 2h SLA",
-      badgeClass:
+      sub: "Immediate attention",
+      valueClass:
         criticalUrgent > 0
-          ? "bg-red-500/20 text-red-700 dark:text-red-300"
-          : "bg-[#72B0AB] text-[#161616]",
-      icon: AlertTriangle,
+          ? "text-red-600 dark:text-red-400"
+          : "text-[#161616] dark:text-white",
     },
     {
       label: "Clustered",
       value: clusteredCount,
-      badge: `${groupedReports} reports`,
-      badgeClass: "bg-[#72B0AB] text-[#161616]",
-      icon: Layers,
+      sub: "Duplicate groups",
+      valueClass: "text-[#4D8B86] dark:text-[#72B0AB]",
     },
     {
       label: "Resolved",
       value: resolvedCount,
-      badge: "Completed",
-      badgeClass: "bg-[#FFEDD1] text-[#161616]",
-      icon: CheckCircle2,
+      sub: "Completed",
+      valueClass: "text-[#161616] dark:text-white",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {stats.map((stat) => {
-        const Icon = stat.icon;
-        return (
-          <div
-            key={stat.label}
-            className="rounded-3xl border border-[#EEDBBF] bg-white p-4 transition-colors dark:border-[#35302B] dark:bg-[#262320]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                {stat.label}
-              </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFF8EE] text-[#161616] dark:bg-[#1A1918] dark:text-[#FFEDD1]">
-                <Icon className="h-4 w-4" />
-              </span>
-            </div>
-
-            <div className="mt-2.5 flex items-end justify-between gap-2">
-              <span className="text-3xl font-semibold tracking-tight text-[#161616] tabular-nums sm:text-4xl dark:text-white">
-                {stat.value}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${stat.badgeClass}`}
-              >
-                {stat.badge}
-              </span>
-            </div>
+    <div className="grid grid-cols-2 divide-y divide-[#EEDBBF] rounded-2xl border border-[#EEDBBF] bg-white lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-[#35302B] dark:border-[#35302B] dark:bg-[#262320]">
+      {stats.map((stat) => (
+        <div key={stat.label} className="px-5 py-3.5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            {stat.label}
+          </p>
+          <div className="mt-1 flex items-baseline justify-between gap-2">
+            <span
+              className={`text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${stat.valueClass}`}
+            >
+              {stat.value}
+            </span>
+            <span className="text-xs text-neutral-400 tabular-nums dark:text-neutral-500">
+              {stat.sub}
+            </span>
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }
