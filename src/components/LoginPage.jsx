@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Layers, Moon, Sun } from "lucide-react";
+import { useApp } from "../context/AppContext";
 
 const DEMO_ROLES = [
   { id: "student", label: "Student", desc: "Report & confirm issues" },
@@ -8,12 +9,26 @@ const DEMO_ROLES = [
 ];
 
 export default function LoginPage({ theme, onToggleTheme, onLogin }) {
+  const { loginWithCredentials } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onLogin?.("student");
+    setErrorMsg("");
+    setIsSubmitting(true);
+    try {
+      const res = await loginWithCredentials(email.trim(), password);
+      if (!res?.success) {
+        setErrorMsg(res?.error || "Invalid email or password.");
+      }
+    } catch {
+      setErrorMsg("Unable to sign in. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -47,6 +62,7 @@ export default function LoginPage({ theme, onToggleTheme, onLogin }) {
             </label>
             <input
               type="email"
+              required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@campus.edu"
@@ -60,6 +76,7 @@ export default function LoginPage({ theme, onToggleTheme, onLogin }) {
             </label>
             <input
               type="password"
+              required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -67,11 +84,18 @@ export default function LoginPage({ theme, onToggleTheme, onLogin }) {
             />
           </div>
 
+          {errorMsg && (
+            <p className="rounded-lg border border-red-300/70 bg-red-500/10 px-3 py-2 text-xs text-red-800 dark:border-red-800/50 dark:text-red-300">
+              {errorMsg}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="mt-1 w-full rounded-lg bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
+            disabled={isSubmitting}
+            className="mt-1 w-full rounded-lg bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            Sign In
+            {isSubmitting ? "Signing in..." : "Sign In"}
           </button>
         </form>
 
