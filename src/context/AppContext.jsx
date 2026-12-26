@@ -15,6 +15,7 @@ import {
 } from '../data/mockData';
 
 const STORAGE_KEY = 'campusflow_state_v2';
+const AUTH_KEY = 'campusflow_auth';
 
 function mapInitialTickets(issues) {
   return issues.map((issue) => {
@@ -99,6 +100,13 @@ const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [state, setState] = useState(loadInitialState);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      return localStorage.getItem(AUTH_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     try {
@@ -107,6 +115,25 @@ export function AppProvider({ children }) {
       // Ignore storage quota errors
     }
   }, [state]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(AUTH_KEY, String(isAuthenticated));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [isAuthenticated]);
+
+  const login = (selectedRole) => {
+    if (selectedRole && ['student', 'club_admin', 'faculty_admin'].includes(selectedRole)) {
+      setState((prev) => ({ ...prev, role: selectedRole }));
+    }
+    setIsAuthenticated(true);
+  };
+
+  const logout = () => {
+    setIsAuthenticated(false);
+  };
 
   const submitTicket = (payload) => {
     const routing = classifyAndRoute(
@@ -269,6 +296,7 @@ export function AppProvider({ children }) {
   };
 
   const value = {
+    isAuthenticated,
     role: state.role,
     tickets: state.tickets,
     bookings: state.bookings,
@@ -285,6 +313,8 @@ export function AppProvider({ children }) {
     updateBookingStatus,
     setRole,
     toggleRole,
+    login,
+    logout,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

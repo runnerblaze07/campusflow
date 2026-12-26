@@ -9,6 +9,7 @@ import {
   Image as ImageIcon,
   Layers,
   ListChecks,
+  LogOut,
   Moon,
   Plus,
   Search,
@@ -22,6 +23,7 @@ import { generateCampusReport } from './utils/reportGenerator';
 import TicketStatsBar from './components/TicketStatsBar';
 import CampusHeatmap from './components/CampusHeatmap';
 import DepartmentChart from './components/DepartmentChart';
+import LoginPage from './components/LoginPage';
 
 const THEME_KEY = 'campusflow_theme';
 
@@ -73,6 +75,7 @@ function compressImage(file, maxWidth = 800, quality = 0.7) {
 
 export default function App() {
   const {
+    isAuthenticated,
     role,
     tickets,
     bookings,
@@ -87,6 +90,8 @@ export default function App() {
     bookResource,
     updateBookingStatus,
     setRole,
+    login,
+    logout,
   } = useApp();
 
   const [theme, setTheme] = useState(() => {
@@ -204,7 +209,17 @@ export default function App() {
         !blockName || String(t.location || '').toLowerCase().includes(blockName);
       const matchesCritical =
         !criticalOnly || (!isResolved && (t.priority === 'Critical' || (t.slaHours ?? 24) <= 2));
-      return (
+      if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
+  return (
         matchesSearch &&
         matchesDept &&
         matchesPriority &&
@@ -342,6 +357,16 @@ export default function App() {
     },
   }[activeTab];
 
+  if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen bg-[#2B2420] text-[#2E2925] antialiased dark:text-[#F5ECE2]">
       {/* Desktop Collapsible Instagram-Style Sidebar */}
@@ -363,7 +388,17 @@ export default function App() {
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
-              return (
+              if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
+  return (
                 <button
                   key={item.id}
                   type="button"
@@ -447,6 +482,18 @@ export default function App() {
             <FileDown className="h-4 w-4 shrink-0" />
             <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
               Export PDF
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={logout}
+            title="Log out"
+            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+              Log out
             </span>
           </button>
         </div>
@@ -735,7 +782,17 @@ export default function App() {
                         const badgeClass =
                           PRIORITY_BADGE[ticket.priority] || PRIORITY_BADGE.Low;
 
-                        return (
+                        if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
+  return (
                           <tr
                             key={ticket.id}
                             onClick={() => setSelectedTicketId(ticket.id)}
@@ -763,7 +820,17 @@ export default function App() {
                               {(() => {
                                 const slaText = getSlaCountdown(ticket.slaDeadline, ticket.status);
                                 const isBreached = slaText === 'Breached';
-                                return (
+                                if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
+  return (
                                   <span
                                     className={
                                       isBreached
@@ -1211,7 +1278,17 @@ export default function App() {
                           const canManage =
                             adminBranch === 'All Branches' || adminBranch === reqBranch;
 
-                          return (
+                          if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
+  return (
                             <tr key={b.id}>
                               <td className="py-3.5 pr-4 font-semibold text-[#2E2925] dark:text-[#F5ECE2]">
                                 {b.room}
@@ -1301,7 +1378,17 @@ export default function App() {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
-          return (
+          if (!isAuthenticated) {
+    return (
+      <LoginPage
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onLogin={login}
+      />
+    );
+  }
+
+  return (
             <button
               key={item.id}
               type="button"
