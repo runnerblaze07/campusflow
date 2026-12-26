@@ -11,13 +11,13 @@ export default function CampusHeatmap({
   onSelectBlock,
 }) {
   return (
-    <section className="rounded-3xl border border-[#EEDBBF] bg-white p-5 dark:border-[#35302B] dark:bg-[#262320]">
+    <section className="rounded-3xl border border-[#DFC9A8] bg-[#FAF5EC] p-5 dark:border-[#44362E] dark:bg-[#302621]">
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-tight text-[#161616] dark:text-white">
+        <h2 className="text-sm font-semibold tracking-tight text-[#2A231E] dark:text-[#F4E6D8]">
           Campus Block Status
         </h2>
 
-        <div className="flex items-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400">
+        <div className="flex items-center gap-3 text-[11px] text-[#6E6054] dark:text-[#B9A495]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-[#72B0AB]" />
             Healthy
@@ -58,14 +58,14 @@ export default function CampusHeatmap({
               className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
                 isSelected
                   ? "border-[#72B0AB] bg-[#72B0AB]/15 ring-1 ring-[#72B0AB]"
-                  : "border-[#EEDBBF]/70 bg-[#FFF8EE]/50 hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:hover:border-[#72B0AB]"
+                  : "border-[#DFC9A8]/80 bg-[#F0DEC3]/40 hover:border-[#72B0AB] dark:border-[#44362E] dark:bg-[#261E1A] dark:hover:border-[#72B0AB]"
               }`}
             >
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-[#161616] dark:text-white">
+                <p className="truncate text-xs font-medium text-[#2A231E] dark:text-[#F4E6D8]">
                   {block.name}
                 </p>
-                <p className="text-[11px] text-neutral-500 tabular-nums dark:text-neutral-400">
+                <p className="text-[11px] text-[#6E6054] tabular-nums dark:text-[#B9A495]">
                   {liveOpenCount} open
                 </p>
               </div>

@@ -26,13 +26,13 @@ const THEME_KEY = 'campusflow_theme';
 
 const PRIORITY_BADGE = {
   Critical:
-    'border-red-200 bg-red-50 text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300',
+    'border-red-300/70 bg-red-500/10 text-red-800 dark:border-red-800/50 dark:bg-red-950/40 dark:text-red-300',
   High:
-    'border-amber-200 bg-[#FFEDD1] text-[#161616] dark:border-amber-900/70 dark:bg-amber-950/60 dark:text-amber-300',
+    'border-amber-400/50 bg-amber-500/10 text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/40 dark:text-amber-300',
   Medium:
-    'border-[#72B0AB]/40 bg-[#72B0AB]/20 text-[#161616] dark:text-[#72B0AB]',
+    'border-[#72B0AB]/40 bg-[#72B0AB]/15 text-[#2A231E] dark:text-[#72B0AB]',
   Low:
-    'border-[#EEDBBF] bg-[#FFF8EE] text-[#161616] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-300',
+    'border-[#DFC9A8] bg-[#F0DEC3]/60 text-[#6E6054] dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#B9A495]',
 };
 
 function getSlaCountdown(slaDeadline, status) {
@@ -310,9 +310,9 @@ export default function App() {
   }[activeTab];
 
   return (
-    <div className="flex min-h-screen bg-[#161616] text-[#161616] antialiased dark:text-white">
+    <div className="flex min-h-screen bg-[#1F1815] text-[#2A231E] antialiased dark:text-[#F4E6D8]">
       {/* Desktop Collapsible Instagram-Style Sidebar */}
-      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#161616] px-3 py-5 text-white transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-[240px] md:flex">
+      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#1F1815] px-3 py-5 text-[#F4E6D8] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-[240px] md:flex">
         <div className="space-y-8">
           {/* Logo */}
           <div className="flex items-center gap-3 px-2">
@@ -420,7 +420,7 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="min-w-0 flex-1 bg-[#FFF8EE] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#1F1D1B]">
+      <div className="min-w-0 flex-1 bg-[#F0DEC3] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#261E1A]">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -457,7 +457,7 @@ export default function App() {
                     if (activeTab !== 'tickets') setActiveTab('tickets');
                   }}
                   placeholder="Search tickets..."
-                  className="w-full rounded-full border border-[#EEDBBF] bg-white py-2 pl-9 pr-4 text-xs text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#262320] dark:text-white dark:placeholder-neutral-500"
+                  className="w-full rounded-full border border-[#DFC9A8] bg-[#FAF5EC] py-2 pl-9 pr-4 text-xs text-[#2A231E] placeholder-[#6E6054] focus:border-[#72B0AB] focus:outline-none dark:border-[#44362E] dark:bg-[#302621] dark:text-[#F4E6D8] dark:placeholder-[#B9A495]"
                 />
               </div>
 
@@ -632,12 +632,12 @@ export default function App() {
 
               <div className="space-y-3">
                 {/* Pill Filter Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-[#EEDBBF] bg-white p-3 dark:border-[#35302B] dark:bg-[#262320]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DFC9A8] bg-[#FAF5EC] p-3 dark:border-[#44362E] dark:bg-[#302621]">
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={deptFilter}
                       onChange={(e) => setDeptFilter(e.target.value)}
-                      className="rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-3 py-1.5 text-xs font-medium text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                      className="rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 px-3 py-1.5 text-xs font-medium text-[#2A231E] focus:border-[#72B0AB] focus:outline-none dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#F4E6D8]"
                     >
                       {departmentOptions.map((dept) => (
                         <option key={dept} value={dept}>
@@ -649,7 +649,7 @@ export default function App() {
                     <select
                       value={priorityFilter}
                       onChange={(e) => setPriorityFilter(e.target.value)}
-                      className="rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-3 py-1.5 text-xs font-medium text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                      className="rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 px-3 py-1.5 text-xs font-medium text-[#2A231E] focus:border-[#72B0AB] focus:outline-none dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#F4E6D8]"
                     >
                       {['All', 'Critical', 'High', 'Medium', 'Low'].map((p) => (
                         <option key={p} value={p}>
@@ -658,16 +658,16 @@ export default function App() {
                       ))}
                     </select>
 
-                    <div className="inline-flex rounded-full border border-[#EEDBBF] bg-[#FFF8EE] p-0.5 dark:border-[#35302B] dark:bg-[#1F1D1B]">
+                    <div className="inline-flex rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 p-0.5 dark:border-[#44362E] dark:bg-[#261E1A]">
                       {['All', 'Open', 'Resolved'].map((s) => (
                         <button
                           key={s}
                           type="button"
                           onClick={() => setStatusFilter(s)}
-                          className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                          className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                             statusFilter === s
                               ? 'bg-[#72B0AB] text-[#161616]'
-                              : 'text-neutral-600 hover:text-[#161616] dark:text-neutral-400 dark:hover:text-white'
+                              : 'text-[#6E6054] hover:text-[#2A231E] dark:text-[#B9A495] dark:hover:text-[#F4E6D8]'
                           }`}
                         >
                           {s}
@@ -686,7 +686,7 @@ export default function App() {
                         setStatusFilter('All');
                         setSelectedBlock(null);
                       }}
-                      className="rounded-full bg-[#FFEDD1] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
+                      className="rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 px-3 py-1 text-xs font-medium text-[#2A231E] hover:border-[#72B0AB] dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#F4E6D8]"
                     >
                       Clear filters
                     </button>
@@ -694,10 +694,10 @@ export default function App() {
                 </div>
 
                 {/* Scannable Live Tickets Table */}
-                <div className="overflow-x-auto rounded-3xl border border-[#EEDBBF] bg-white dark:border-[#35302B] dark:bg-[#262320]">
+                <div className="overflow-x-auto rounded-3xl border border-[#DFC9A8] bg-[#FAF5EC] dark:border-[#44362E] dark:bg-[#302621]">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#EEDBBF] text-xs uppercase tracking-wider text-neutral-500 dark:border-[#35302B] dark:text-neutral-400">
+                      <tr className="border-b border-[#DFC9A8] text-xs uppercase tracking-wider text-[#6E6054] dark:border-[#44362E] dark:text-[#B9A495]">
                         <th className="px-5 py-3.5 font-medium">Issue</th>
                         <th className="px-4 py-3.5 font-medium">Department</th>
                         <th className="px-4 py-3.5 font-medium">Priority</th>
@@ -755,7 +755,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => setPhotoModalUrl(ticket.photo)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-2.5 py-1 text-xs font-medium text-[#161616] hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#DFC9A8] px-2.5 py-1 text-xs font-medium text-[#2A231E] transition-colors hover:bg-[#F0DEC3]/60 dark:border-[#44362E] dark:text-[#F4E6D8] dark:hover:bg-[#261E1A]"
                                   >
                                     <ImageIcon className="h-3.5 w-3.5" />
                                     <span>Photo</span>
@@ -766,9 +766,9 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => verifyTicket(ticket.id)}
-                                    className="inline-flex items-center gap-1 rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-3 py-1 text-xs font-semibold text-[#161616] hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
                                   >
-                                    <ShieldCheck className="h-3.5 w-3.5 text-[#72B0AB]" />
+                                    <ShieldCheck className="h-3.5 w-3.5" />
                                     <span>Confirm Issue</span>
                                   </button>
                                 )}
@@ -777,7 +777,7 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => resolveTicket(ticket.id)}
-                                    className="inline-flex items-center gap-1 rounded-full bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
                                   >
                                     <CheckCircle2 className="h-3.5 w-3.5" />
                                     <span>Mark Resolved</span>
@@ -785,7 +785,7 @@ export default function App() {
                                 )}
 
                                 {isResolved && (
-                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#72B0AB]/20 px-2.5 py-0.5 text-xs font-semibold text-[#4D8B86] dark:text-[#72B0AB]">
+                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#3F7A75] dark:text-[#72B0AB]">
                                     <CheckCircle2 className="h-3.5 w-3.5" />
                                     Resolved
                                   </span>

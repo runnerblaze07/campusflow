@@ -13,35 +13,35 @@ export default function DepartmentChart({ issues = [] }) {
   const maxCount = rows.length > 0 ? rows[0].count : 0;
 
   return (
-    <section className="rounded-3xl border border-[#2C2A27] bg-[#1A1918] p-5 text-white">
+    <section className="rounded-3xl border border-[#382C26] bg-[#241C18] p-5 text-[#F4E6D8] dark:border-[#3A2E28] dark:bg-[#221A16]">
       <div className="mb-4">
-        <h2 className="text-sm font-semibold tracking-tight text-white">
+        <h2 className="text-sm font-semibold tracking-tight text-[#F4E6D8]">
           Open by Department
         </h2>
-        <p className="text-xs text-neutral-400">Live workload distribution</p>
+        <p className="text-xs text-[#B9A495]">Live workload distribution</p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-sm text-neutral-400">
+        <p className="py-6 text-center text-sm text-[#B9A495]">
           No open tickets
         </p>
       ) : (
         <div className="space-y-3">
           {rows.map(({ department, count }, idx) => {
             const widthPercent = maxCount > 0 ? Math.max((count / maxCount) * 100, 8) : 0;
-            const barColor = idx % 2 === 0 ? "bg-[#72B0AB]" : "bg-[#FFEDD1]";
+            const barColor = idx % 2 === 0 ? "bg-[#72B0AB]" : "bg-[#E6CFAF]";
 
             return (
               <div key={department} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="truncate font-medium text-neutral-200">
+                  <span className="truncate font-medium text-[#F4E6D8]/90">
                     {department}
                   </span>
-                  <span className="font-semibold text-[#FFEDD1] tabular-nums">
+                  <span className="font-semibold text-[#E6CFAF] tabular-nums">
                     {count}
                   </span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#2A2825]">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#362B25]">
                   <div
                     className={`h-full rounded-full transition-all duration-500 ${barColor}`}
                     style={{ width: `${widthPercent}%` }}
