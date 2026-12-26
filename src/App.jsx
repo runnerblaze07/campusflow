@@ -310,9 +310,9 @@ export default function App() {
   }[activeTab];
 
   return (
-    <div className="flex min-h-screen bg-[#1F1815] text-[#2A231E] antialiased dark:text-[#F4E6D8]">
+    <div className="flex min-h-screen bg-[#2B2420] text-[#2E2925] antialiased dark:text-[#F5ECE2]">
       {/* Desktop Collapsible Instagram-Style Sidebar */}
-      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#1F1815] px-3 py-5 text-[#F4E6D8] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-[240px] md:flex">
+      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#2B2420] px-3 py-5 text-[#F5ECE2] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-[240px] md:flex">
         <div className="space-y-8">
           {/* Logo */}
           <div className="flex items-center gap-3 px-2">
@@ -420,7 +420,7 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="min-w-0 flex-1 bg-[#F0DEC3] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#261E1A]">
+      <div className="min-w-0 flex-1 bg-[#F6EDE0] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#352C27]">
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -457,7 +457,7 @@ export default function App() {
                     if (activeTab !== 'tickets') setActiveTab('tickets');
                   }}
                   placeholder="Search tickets..."
-                  className="w-full rounded-full border border-[#DFC9A8] bg-[#FAF5EC] py-2 pl-9 pr-4 text-xs text-[#2A231E] placeholder-[#6E6054] focus:border-[#72B0AB] focus:outline-none dark:border-[#44362E] dark:bg-[#302621] dark:text-[#F4E6D8] dark:placeholder-[#B9A495]"
+                  className="w-full rounded-full border border-[#E6D8C5] bg-[#FFFCF8] py-2 pl-9 pr-4 text-xs text-[#2E2925] placeholder-[#73685E] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#3F352F] dark:text-[#F5ECE2] dark:placeholder-[#C2B2A5]"
                 />
               </div>
 
@@ -632,12 +632,12 @@ export default function App() {
 
               <div className="space-y-3">
                 {/* Pill Filter Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DFC9A8] bg-[#FAF5EC] p-3 dark:border-[#44362E] dark:bg-[#302621]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6D8C5] bg-[#FFFCF8] p-3 dark:border-[#52463F] dark:bg-[#3F352F]">
                   <div className="flex flex-wrap items-center gap-2">
                     <select
                       value={deptFilter}
                       onChange={(e) => setDeptFilter(e.target.value)}
-                      className="rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 px-3 py-1.5 text-xs font-medium text-[#2A231E] focus:border-[#72B0AB] focus:outline-none dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#F4E6D8]"
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1.5 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
                       {departmentOptions.map((dept) => (
                         <option key={dept} value={dept}>
@@ -649,7 +649,7 @@ export default function App() {
                     <select
                       value={priorityFilter}
                       onChange={(e) => setPriorityFilter(e.target.value)}
-                      className="rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 px-3 py-1.5 text-xs font-medium text-[#2A231E] focus:border-[#72B0AB] focus:outline-none dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#F4E6D8]"
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1.5 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
                       {['All', 'Critical', 'High', 'Medium', 'Low'].map((p) => (
                         <option key={p} value={p}>
@@ -658,7 +658,7 @@ export default function App() {
                       ))}
                     </select>
 
-                    <div className="inline-flex rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 p-0.5 dark:border-[#44362E] dark:bg-[#261E1A]">
+                    <div className="inline-flex rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 p-0.5 dark:border-[#52463F] dark:bg-[#352C27]">
                       {['All', 'Open', 'Resolved'].map((s) => (
                         <button
                           key={s}
@@ -667,7 +667,7 @@ export default function App() {
                           className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
                             statusFilter === s
                               ? 'bg-[#72B0AB] text-[#161616]'
-                              : 'text-[#6E6054] hover:text-[#2A231E] dark:text-[#B9A495] dark:hover:text-[#F4E6D8]'
+                              : 'text-[#73685E] hover:text-[#2E2925] dark:text-[#C2B2A5] dark:hover:text-[#F5ECE2]'
                           }`}
                         >
                           {s}
@@ -686,7 +686,7 @@ export default function App() {
                         setStatusFilter('All');
                         setSelectedBlock(null);
                       }}
-                      className="rounded-lg border border-[#DFC9A8] bg-[#F0DEC3]/60 px-3 py-1 text-xs font-medium text-[#2A231E] hover:border-[#72B0AB] dark:border-[#44362E] dark:bg-[#261E1A] dark:text-[#F4E6D8]"
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1 text-xs font-medium text-[#2E2925] hover:border-[#72B0AB] dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
                       Clear filters
                     </button>
@@ -694,10 +694,10 @@ export default function App() {
                 </div>
 
                 {/* Scannable Live Tickets Table */}
-                <div className="overflow-x-auto rounded-3xl border border-[#DFC9A8] bg-[#FAF5EC] dark:border-[#44362E] dark:bg-[#302621]">
+                <div className="overflow-x-auto rounded-3xl border border-[#E6D8C5] bg-[#FFFCF8] dark:border-[#52463F] dark:bg-[#3F352F]">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#DFC9A8] text-xs uppercase tracking-wider text-[#6E6054] dark:border-[#44362E] dark:text-[#B9A495]">
+                      <tr className="border-b border-[#E6D8C5] text-xs uppercase tracking-wider text-[#73685E] dark:border-[#52463F] dark:text-[#C2B2A5]">
                         <th className="px-5 py-3.5 font-medium">Issue</th>
                         <th className="px-4 py-3.5 font-medium">Department</th>
                         <th className="px-4 py-3.5 font-medium">Priority</th>

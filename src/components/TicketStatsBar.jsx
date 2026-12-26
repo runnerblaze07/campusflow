@@ -11,7 +11,7 @@ export default function TicketStatsBar({ issues = [] }) {
       label: "Open Tickets",
       value: openTickets,
       sub: `${issues.length} total`,
-      valueClass: "text-[#2A231E] dark:text-[#F4E6D8]",
+      valueClass: "text-[#2E2925] dark:text-[#F5ECE2]",
     },
     {
       label: "Critical (≤2h SLA)",
@@ -19,8 +19,8 @@ export default function TicketStatsBar({ issues = [] }) {
       sub: "Immediate attention",
       valueClass:
         criticalUrgent > 0
-          ? "text-red-700 dark:text-red-300"
-          : "text-[#2A231E] dark:text-[#F4E6D8]",
+          ? "text-[#B55B50] dark:text-[#E28A7F]"
+          : "text-[#2E2925] dark:text-[#F5ECE2]",
     },
     {
       label: "Clustered",
@@ -32,15 +32,15 @@ export default function TicketStatsBar({ issues = [] }) {
       label: "Resolved",
       value: resolvedCount,
       sub: "Completed",
-      valueClass: "text-[#2A231E] dark:text-[#F4E6D8]",
+      valueClass: "text-[#2E2925] dark:text-[#F5ECE2]",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 divide-y divide-[#DFC9A8] rounded-2xl border border-[#DFC9A8] bg-[#FAF5EC] lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-[#44362E] dark:border-[#44362E] dark:bg-[#302621]">
+    <div className="grid grid-cols-2 divide-y divide-[#E6D8C5] rounded-2xl border border-[#E6D8C5] bg-[#FFFCF8] lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-[#52463F] dark:border-[#52463F] dark:bg-[#3F352F]">
       {stats.map((stat) => (
         <div key={stat.label} className="px-5 py-3.5">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-[#6E6054] dark:text-[#B9A495]">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
             {stat.label}
           </p>
           <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -49,7 +49,7 @@ export default function TicketStatsBar({ issues = [] }) {
             >
               {stat.value}
             </span>
-            <span className="text-xs text-[#6E6054] tabular-nums dark:text-[#B9A495]">
+            <span className="text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
               {stat.sub}
             </span>
           </div>
