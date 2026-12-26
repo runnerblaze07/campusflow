@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   Calendar,
   CheckCircle2,
   ClipboardCheck,
@@ -122,7 +123,14 @@ export default function App() {
   const [priorityFilter, setPriorityFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedBlock, setSelectedBlock] = useState(null);
+  const [criticalOnly, setCriticalOnly] = useState(false);
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+
+  // Analytics view state
+  const [analyticsView, setAnalyticsView] = useState('All');
+
+  // Faculty Admin branch scope
+  const [adminBranch, setAdminBranch] = useState('All Branches');
 
   // Book Resource form state
   const [room, setRoom] = useState(rooms?.[0]?.name || 'Vivekananda Auditorium');
@@ -179,7 +187,7 @@ export default function App() {
         ? selectedBlock.toLowerCase()
         : selectedBlock?.name?.toLowerCase() || '';
 
-    return tickets.filter((t) => {
+    const filtered = tickets.filter((t) => {
       const matchesSearch =
         !q ||
         String(t.title || '').toLowerCase().includes(q) ||
@@ -194,16 +202,36 @@ export default function App() {
         (statusFilter === 'Resolved' && isResolved);
       const matchesBlock =
         !blockName || String(t.location || '').toLowerCase().includes(blockName);
-      return matchesSearch && matchesDept && matchesPriority && matchesStatus && matchesBlock;
+      const matchesCritical =
+        !criticalOnly || (!isResolved && (t.priority === 'Critical' || (t.slaHours ?? 24) <= 2));
+      return (
+        matchesSearch &&
+        matchesDept &&
+        matchesPriority &&
+        matchesStatus &&
+        matchesBlock &&
+        matchesCritical
+      );
     });
-  }, [tickets, searchQuery, deptFilter, priorityFilter, statusFilter, selectedBlock]);
+
+    // Urgent-first sorting: open tickets sorted by earliest SLA deadline, resolved at bottom
+    return [...filtered].sort((a, b) => {
+      const aResolved = a.status === 'resolved' ? 1 : 0;
+      const bResolved = b.status === 'resolved' ? 1 : 0;
+      if (aResolved !== bResolved) return aResolved - bResolved;
+      const aSla = a.slaDeadline ? new Date(a.slaDeadline).getTime() : Number.MAX_SAFE_INTEGER;
+      const bSla = b.slaDeadline ? new Date(b.slaDeadline).getTime() : Number.MAX_SAFE_INTEGER;
+      return aSla - bSla;
+    });
+  }, [tickets, searchQuery, deptFilter, priorityFilter, statusFilter, selectedBlock, criticalOnly]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     deptFilter !== 'All' ||
     priorityFilter !== 'All' ||
     statusFilter !== 'All' ||
-    selectedBlock !== null;
+    selectedBlock !== null ||
+    criticalOnly;
 
   const selectedTicket = useMemo(
     () => tickets.find((t) => t.id === selectedTicketId) || null,
@@ -277,6 +305,7 @@ export default function App() {
   const navItems = [
     { id: 'report', label: 'Report Issue', icon: Plus },
     { id: 'tickets', label: 'Live Tickets', icon: ListChecks, badge: openTicketCount },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'bookings', label: 'Book Resource', icon: Calendar },
     ...(role === 'faculty_admin'
       ? [
@@ -297,7 +326,11 @@ export default function App() {
     },
     tickets: {
       title: 'Operations Overview',
-      subtitle: 'Live campus tickets, block health, and department workload.',
+      subtitle: 'Live campus tickets prioritized by SLA urgency.',
+    },
+    analytics: {
+      title: 'Campus Analytics',
+      subtitle: 'Block-level health and open workload by department.',
     },
     bookings: {
       title: 'Resource Scheduling',
@@ -609,26 +642,14 @@ export default function App() {
             </section>
           )}
 
-          {/* Tab 2: Live Tickets Bento Grid */}
+          {/* Tab 2: Live Tickets (Stats + Filters + Urgent-First Table) */}
           {activeTab === 'tickets' && (
-            <section className="space-y-6">
-              <TicketStatsBar issues={normalizedIssues} />
-
-              <div className="grid gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  <CampusHeatmap
-                    blocks={campusBlocks}
-                    issues={normalizedIssues}
-                    selectedBlock={selectedBlock}
-                    onSelectBlock={(block) =>
-                      setSelectedBlock((prev) => (prev === block ? null : block))
-                    }
-                  />
-                </div>
-                <div className="lg:col-span-5">
-                  <DepartmentChart issues={normalizedIssues} />
-                </div>
-              </div>
+            <section className="space-y-5">
+              <TicketStatsBar
+                issues={normalizedIssues}
+                criticalOnly={criticalOnly}
+                onToggleCritical={() => setCriticalOnly((prev) => !prev)}
+              />
 
               <div className="space-y-3">
                 {/* Pill Filter Bar */}
@@ -685,6 +706,7 @@ export default function App() {
                         setPriorityFilter('All');
                         setStatusFilter('All');
                         setSelectedBlock(null);
+                        setCriticalOnly(false);
                       }}
                       className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1 text-xs font-medium text-[#2E2925] hover:border-[#72B0AB] dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
@@ -808,6 +830,54 @@ export default function App() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+            </section>
+          )}
+
+          {/* Tab: Analytics */}
+          {activeTab === 'analytics' && (
+            <section className="space-y-5">
+              <div className="inline-flex rounded-lg border border-[#E6D8C5] bg-[#FFFCF8] p-1 dark:border-[#52463F] dark:bg-[#3F352F]">
+                {['All', 'Block Status', 'Departments'].map((view) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => setAnalyticsView(view)}
+                    className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                      analyticsView === view
+                        ? 'bg-[#72B0AB] text-[#161616]'
+                        : 'text-[#73685E] hover:text-[#2E2925] dark:text-[#C2B2A5] dark:hover:text-[#F5ECE2]'
+                    }`}
+                  >
+                    {view}
+                  </button>
+                ))}
+              </div>
+
+              <div
+                className={`grid gap-5 ${
+                  analyticsView === 'All' ? 'lg:grid-cols-12' : 'grid-cols-1'
+                }`}
+              >
+                {(analyticsView === 'All' || analyticsView === 'Block Status') && (
+                  <div className={analyticsView === 'All' ? 'lg:col-span-7' : ''}>
+                    <CampusHeatmap
+                      blocks={campusBlocks}
+                      issues={normalizedIssues}
+                      selectedBlock={selectedBlock}
+                      onSelectBlock={(block) => {
+                        setSelectedBlock((prev) => (prev === block ? null : block));
+                        setActiveTab('tickets');
+                      }}
+                    />
+                  </div>
+                )}
+
+                {(analyticsView === 'All' || analyticsView === 'Departments') && (
+                  <div className={analyticsView === 'All' ? 'lg:col-span-5' : ''}>
+                    <DepartmentChart issues={normalizedIssues} />
+                  </div>
+                )}
               </div>
             </section>
           )}
@@ -1069,69 +1139,107 @@ export default function App() {
           {/* Tab 4: Faculty Admin Approvals */}
           {activeTab === 'approvals' && role === 'faculty_admin' && (
             <section className="space-y-6">
-              <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-[#161616] dark:text-white">
-                    Pending Club Booking Requests
-                  </h2>
-                  <span className="text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
-                    {pendingBookings.length} pending
-                  </span>
+              <div className="rounded-3xl border border-[#E6D8C5] bg-[#FFFCF8] p-6 dark:border-[#52463F] dark:bg-[#3F352F]">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-[#2E2925] dark:text-[#F5ECE2]">
+                      Pending Club Booking Requests
+                    </h2>
+                    <span className="text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+                      {pendingBookings.length} pending
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs font-medium text-[#73685E] dark:text-[#C2B2A5]">
+                      Assigned Branch:
+                    </label>
+                    <select
+                      value={adminBranch}
+                      onChange={(e) => setAdminBranch(e.target.value)}
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1.5 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
+                    >
+                      {[
+                        'All Branches',
+                        'CSE & IT',
+                        'Mechanical',
+                        'Civil & Estate',
+                        'Student Affairs',
+                        'Central Auditorium',
+                      ].map((branch) => (
+                        <option key={branch} value={branch}>
+                          {branch}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
                 {pendingBookings.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  <p className="py-8 text-center text-sm text-[#73685E] dark:text-[#C2B2A5]">
                     All caught up — no pending booking requests.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-[#EEDBBF] text-xs uppercase tracking-wider text-neutral-500 dark:border-[#35302B] dark:text-neutral-400">
+                        <tr className="border-b border-[#E6D8C5] text-xs uppercase tracking-wider text-[#73685E] dark:border-[#52463F] dark:text-[#C2B2A5]">
                           <th className="py-3 pr-4 font-medium">Room</th>
                           <th className="px-4 py-3 font-medium">Club / Society</th>
+                          <th className="px-4 py-3 font-medium">Branch</th>
                           <th className="px-4 py-3 font-medium">Requested Slot</th>
-                          <th className="px-4 py-3 font-medium">Status</th>
                           <th className="py-3 pl-4 text-right font-medium">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
-                        {pendingBookings.map((b) => (
-                          <tr key={b.id}>
-                            <td className="py-3.5 pr-4 font-semibold text-[#161616] dark:text-white">
-                              {b.room}
-                            </td>
-                            <td className="px-4 py-3.5 text-xs text-neutral-600 dark:text-neutral-300">
-                              {b.bookedBy} · {b.purpose}
-                            </td>
-                            <td className="px-4 py-3.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
-                              {b.date} ({b.startTime}–{b.endTime})
-                            </td>
-                            <td className="px-4 py-3.5">
-                              <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                                Pending
-                              </span>
-                            </td>
-                            <td className="py-3.5 pl-4 text-right">
-                              <div className="inline-flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => updateBookingStatus(b.id, 'Approved')}
-                                  className="rounded-full bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
-                                >
-                                  Approve
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => updateBookingStatus(b.id, 'Rejected')}
-                                  className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
-                                >
-                                  Reject
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
+                      <tbody className="divide-y divide-[#E6D8C5]/70 dark:divide-[#52463F]">
+                        {pendingBookings.map((b) => {
+                          const reqBranch = b.branch || 'Student Affairs';
+                          const canManage =
+                            adminBranch === 'All Branches' || adminBranch === reqBranch;
+
+                          return (
+                            <tr key={b.id}>
+                              <td className="py-3.5 pr-4 font-semibold text-[#2E2925] dark:text-[#F5ECE2]">
+                                {b.room}
+                              </td>
+                              <td className="px-4 py-3.5 text-xs text-[#73685E] dark:text-[#C2B2A5]">
+                                {b.bookedBy} · {b.purpose}
+                              </td>
+                              <td className="px-4 py-3.5">
+                                <span className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-2 py-0.5 text-xs font-medium text-[#2E2925] dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]">
+                                  {reqBranch}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3.5 text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+                                {b.date} ({b.startTime}–{b.endTime})
+                              </td>
+                              <td className="py-3.5 pl-4 text-right">
+                                {canManage ? (
+                                  <div className="inline-flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => updateBookingStatus(b.id, 'Approved')}
+                                      className="rounded-lg bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
+                                    >
+                                      Approve
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => updateBookingStatus(b.id, 'Rejected')}
+                                      className="rounded-lg border border-red-300/70 bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-800 hover:bg-red-500/20 dark:border-red-800/50 dark:text-red-300"
+                                    >
+                                      Reject
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs italic text-[#73685E] dark:text-[#C2B2A5]">
+                                    Managed by {reqBranch}
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

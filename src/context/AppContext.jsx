@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
+  bumpPriorityOnDuplicate,
   checkBookingConflict,
   classifyAndRoute,
   findDuplicateTicket,
@@ -33,6 +34,23 @@ function mapInitialTickets(issues) {
   });
 }
 
+function inferBookingBranch(roomName = '', bookedBy = '') {
+  const text = `${roomName} ${bookedBy}`.toLowerCase();
+  if (text.includes('coding') || text.includes('robotics') || text.includes('ai')) {
+    return 'CSE & IT';
+  }
+  if (text.includes('mechanical') || text.includes('workshop')) {
+    return 'Mechanical';
+  }
+  if (text.includes('civil') || text.includes('estate')) {
+    return 'Civil & Estate';
+  }
+  if (text.includes('auditorium') || text.includes('hall')) {
+    return 'Central Auditorium';
+  }
+  return 'Student Affairs';
+}
+
 function mapInitialBookings(rooms) {
   const today = new Date().toISOString().slice(0, 10);
   return rooms
@@ -45,6 +63,7 @@ function mapInitialBookings(rooms) {
       endTime: index === 0 ? '17:00' : index === 1 ? '18:00' : '16:30',
       purpose: room.bookedBy ? `${room.bookedBy} Session` : 'Scheduled Event',
       bookedBy: room.bookedBy || 'Campus Organization',
+      branch: inferBookingBranch(room.name, room.bookedBy),
       approvalStatus: 'Approved',
     }));
 }
@@ -110,9 +129,11 @@ export function AppProvider({ children }) {
       const duplicate = findDuplicateTicket(candidateTicket, prev.tickets);
 
       if (duplicate) {
+        const nextReportCount = (duplicate.reportCount || 1) + 1;
         const updatedTicket = {
           ...duplicate,
-          reportCount: (duplicate.reportCount || 1) + 1,
+          reportCount: nextReportCount,
+          priority: bumpPriorityOnDuplicate(duplicate.priority, nextReportCount),
         };
         result = { ticket: updatedTicket, isDuplicate: true };
         return {
@@ -191,14 +212,17 @@ export function AppProvider({ children }) {
       };
     }
 
+    const roomName = payload.room || payload.resource || 'Campus Room';
+    const bookedBy = payload.bookedBy || state.currentUser.name;
     const newBooking = {
       id: `bkg-${Date.now()}`,
-      room: payload.room || payload.resource || 'Campus Room',
+      room: roomName,
       date: payload.date || new Date().toISOString().slice(0, 10),
       startTime: payload.startTime,
       endTime: payload.endTime,
       purpose: payload.purpose || 'Scheduled Session',
-      bookedBy: payload.bookedBy || state.currentUser.name,
+      bookedBy,
+      branch: payload.branch || inferBookingBranch(roomName, bookedBy),
       approvalStatus: state.role === 'faculty_admin' ? 'Approved' : 'Pending',
     };
 

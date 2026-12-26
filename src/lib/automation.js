@@ -232,6 +232,17 @@ export function classifyAndRoute(title = '', description = '', location = '') {
 }
 
 /**
+ * Automatically bumps ticket priority when duplicate reportCount reaches >= 5.
+ * Medium -> High, High -> Critical.
+ */
+export function bumpPriorityOnDuplicate(currentPriority, reportCount) {
+  if ((reportCount || 1) < 5) return currentPriority;
+  if (currentPriority === 'Medium') return 'High';
+  if (currentPriority === 'High') return 'Critical';
+  return currentPriority;
+}
+
+/**
  * Checks open tickets in the same location with matching keywords/category
  * so duplicates can be clustered instead of creating spam.
  */
