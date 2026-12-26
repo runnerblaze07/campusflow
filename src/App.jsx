@@ -759,8 +759,22 @@ export default function App() {
                                 {ticket.priority}
                               </span>
                             </td>
-                            <td className="px-4 py-3.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
-                              {getSlaCountdown(ticket.slaDeadline, ticket.status)}
+                            <td className="px-4 py-3.5 text-xs tabular-nums">
+                              {(() => {
+                                const slaText = getSlaCountdown(ticket.slaDeadline, ticket.status);
+                                const isBreached = slaText === 'Breached';
+                                return (
+                                  <span
+                                    className={
+                                      isBreached
+                                        ? 'font-medium text-[#B95248] dark:text-[#E07A70]'
+                                        : 'text-neutral-600 dark:text-neutral-300'
+                                    }
+                                  >
+                                    {slaText}
+                                  </span>
+                                );
+                              })()}
                             </td>
                             <td className="px-4 py-3.5 text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
                               {ticket.reportCount || 1}x
@@ -799,10 +813,10 @@ export default function App() {
                                   <button
                                     type="button"
                                     onClick={() => resolveTicket(ticket.id)}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
+                                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
                                   >
                                     <CheckCircle2 className="h-3.5 w-3.5" />
-                                    <span>Mark Resolved</span>
+                                    <span>Resolve</span>
                                   </button>
                                 )}
 
