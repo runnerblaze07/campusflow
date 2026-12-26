@@ -78,12 +78,13 @@ export default function App() {
     campusBlocks,
     departments,
     escalationAuthorities,
-    currentUser,
+    studentClubs,
     submitTicket,
     verifyTicket,
     resolveTicket,
     bookResource,
-    toggleRole,
+    updateBookingStatus,
+    setRole,
   } = useApp();
 
   const [theme, setTheme] = useState(() => {
@@ -124,6 +125,7 @@ export default function App() {
 
   // Book Resource form state
   const [room, setRoom] = useState(rooms?.[0]?.name || 'Vivekananda Auditorium');
+  const [clubName, setClubName] = useState(studentClubs?.[0] || 'Robotics & Automation Society');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('10:00');
   const [endTime, setEndTime] = useState('11:00');
@@ -236,6 +238,7 @@ export default function App() {
       startTime,
       endTime,
       purpose: purpose.trim() || 'Scheduled Session',
+      bookedBy: role === 'club_admin' ? clubName : 'Faculty Admin',
     });
     setBookingFeedback(res);
     if (res.success) {
@@ -323,17 +326,34 @@ export default function App() {
 
         {/* Bottom Utility Card */}
         <div className="space-y-2 rounded-2xl bg-[#22201E] p-2">
-          <button
-            type="button"
-            onClick={toggleRole}
-            title={`Role: ${role === 'admin' ? 'Admin' : 'Student'}`}
-            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-[#FFEDD1] transition-colors hover:bg-white/10"
-          >
-            <UserCog className="h-4 w-4 shrink-0 text-[#72B0AB]" />
-            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
-              Role: {role === 'admin' ? 'Admin' : 'Student'}
-            </span>
-          </button>
+          <div className="space-y-1">
+            {[
+              { id: 'student', label: 'Student' },
+              { id: 'club_admin', label: 'Club Admin' },
+              { id: 'faculty_admin', label: 'Faculty Admin' },
+            ].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                onClick={() => setRole(r.id)}
+                title={`Switch to ${r.label}`}
+                className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  role === r.id
+                    ? 'bg-[#FFEDD1] font-semibold text-[#161616]'
+                    : 'text-neutral-300 hover:bg-white/10'
+                }`}
+              >
+                <UserCog
+                  className={`h-4 w-4 shrink-0 ${
+                    role === r.id ? 'text-[#161616]' : 'text-[#72B0AB]'
+                  }`}
+                />
+                <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+                  {r.label}
+                </span>
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
@@ -372,14 +392,22 @@ export default function App() {
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFEDD1] text-xs font-bold text-[#161616]">
-                {role === 'admin' ? 'CA' : 'SV'}
+                {role === 'faculty_admin' ? 'FA' : role === 'club_admin' ? 'CL' : 'SV'}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-[#161616] dark:text-white">
-                  {role === 'admin' ? 'Campus Admin' : 'Student View'}
+                  {role === 'faculty_admin'
+                    ? 'Faculty Admin'
+                    : role === 'club_admin'
+                    ? 'Club Admin'
+                    : 'Student View'}
                 </span>
                 <span className="rounded-full bg-[#72B0AB]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#161616] dark:bg-[#72B0AB] dark:text-[#161616]">
-                  {role === 'admin' ? 'Admin' : 'Student'}
+                  {role === 'faculty_admin'
+                    ? 'Faculty'
+                    : role === 'club_admin'
+                    ? 'Club'
+                    : 'Student'}
                 </span>
               </div>
             </div>
@@ -696,7 +724,7 @@ export default function App() {
                                   </button>
                                 )}
 
-                                {!isResolved && role === 'student' && (
+                                {!isResolved && role !== 'faculty_admin' && (
                                   <button
                                     type="button"
                                     onClick={() => verifyTicket(ticket.id)}
@@ -707,7 +735,7 @@ export default function App() {
                                   </button>
                                 )}
 
-                                {!isResolved && role === 'admin' && (
+                                {!isResolved && role === 'faculty_admin' && (
                                   <button
                                     type="button"
                                     onClick={() => resolveTicket(ticket.id)}
@@ -748,161 +776,254 @@ export default function App() {
 
           {/* Tab 3: Book Resource */}
           {activeTab === 'bookings' && (
-            <section className="grid gap-6 lg:grid-cols-2">
-              <div className="space-y-4">
-                <form
-                  onSubmit={handleBookingSubmit}
-                  className="space-y-4 rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]"
-                >
-                  <h2 className="text-base font-semibold text-[#161616] dark:text-white">
-                    Book Room / Hall
-                  </h2>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                      Room / Hall *
-                    </label>
-                    <select
-                      value={room}
-                      onChange={(e) => setRoom(e.target.value)}
-                      className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
-                    >
-                      {(rooms || []).map((r) => (
-                        <option key={r.id} value={r.name}>
-                          {r.name} (Cap: {r.capacity})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                        Date *
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                        Start *
-                      </label>
-                      <input
-                        type="time"
-                        required
-                        value={startTime}
-                        onChange={(e) => setStartTime(e.target.value)}
-                        className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                        End *
-                      </label>
-                      <input
-                        type="time"
-                        required
-                        value={endTime}
-                        onChange={(e) => setEndTime(e.target.value)}
-                        className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                      Purpose
-                    </label>
-                    <input
-                      type="text"
-                      value={purpose}
-                      onChange={(e) => setPurpose(e.target.value)}
-                      placeholder="e.g., Robotics Sprint or Team Sync"
-                      className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
-                  >
-                    <Calendar className="h-4 w-4" />
-                    <span>Check & Book Slot</span>
-                  </button>
-                </form>
-
-                {bookingFeedback && (
-                  <div
-                    className={`rounded-3xl border px-5 py-4 text-sm ${
-                      bookingFeedback.success
-                        ? 'border-[#72B0AB] bg-[#72B0AB]/20 text-[#161616] dark:text-white'
-                        : 'border-red-300 bg-red-50 text-red-900 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200'
-                    }`}
-                  >
-                    {bookingFeedback.success ? (
-                      <p className="font-medium tabular-nums">
-                        Confirmed: {bookingFeedback.booking.room} ({bookingFeedback.booking.startTime}–
-                        {bookingFeedback.booking.endTime})
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        <p className="font-medium">
-                          Conflict with {bookingFeedback.conflictingBooking?.purpose || 'existing booking'}.
-                        </p>
-                        {bookingFeedback.suggestedSlot && (
-                          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#EEDBBF] bg-white px-3 py-2 text-xs dark:border-[#35302B] dark:bg-[#1F1D1B]">
-                            <span className="tabular-nums text-neutral-600 dark:text-neutral-300">
-                              Next 1-hr slot:{' '}
-                              <strong className="text-[#161616] dark:text-white">
-                                {bookingFeedback.suggestedSlot.startTime}–{bookingFeedback.suggestedSlot.endTime}
-                              </strong>
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleApplySuggestedSlot(bookingFeedback.suggestedSlot)}
-                              className="rounded-full bg-[#72B0AB] px-3 py-1 font-semibold text-[#161616]"
-                            >
-                              Apply
-                            </button>
+            <section className="space-y-6">
+              {role === 'faculty_admin' &&
+                bookings.some((b) => b.approvalStatus === 'Pending') && (
+                  <div className="rounded-3xl border border-[#EEDBBF] bg-white p-5 dark:border-[#35302B] dark:bg-[#262320]">
+                    <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      Pending Club Requests
+                    </h2>
+                    <div className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
+                      {bookings
+                        .filter((b) => b.approvalStatus === 'Pending')
+                        .map((b) => (
+                          <div
+                            key={b.id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                          >
+                            <div>
+                              <p className="text-sm font-semibold text-[#161616] dark:text-white">
+                                {b.room} · <span className="text-amber-600 dark:text-amber-300">Pending</span>
+                              </p>
+                              <p className="text-xs text-neutral-500 tabular-nums dark:text-neutral-400">
+                                {b.purpose} · {b.bookedBy} · {b.date} ({b.startTime}–{b.endTime})
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => updateBookingStatus(b.id, 'Approved')}
+                                className="rounded-full bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => updateBookingStatus(b.id, 'Rejected')}
+                                className="rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-300"
+                              >
+                                Reject
+                              </button>
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    )}
+                        ))}
+                    </div>
                   </div>
                 )}
-              </div>
 
-              <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
-                <h3 className="mb-4 text-base font-semibold text-[#161616] dark:text-white">
-                  Current Bookings
-                </h3>
-                <div className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
-                  {bookings.map((b) => (
-                    <div
-                      key={b.id}
-                      className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-[#161616] dark:text-white">
-                          {b.room}
-                        </p>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                          {b.purpose} · {b.bookedBy}
-                        </p>
-                      </div>
-                      <div className="text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
-                        <p className="font-medium">{b.date}</p>
-                        <p className="text-neutral-400">
-                          {b.startTime}–{b.endTime}
-                        </p>
-                      </div>
+              <div className="grid gap-6 lg:grid-cols-2">
+                <div className="space-y-4">
+                  {role === 'student' ? (
+                    <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
+                      <h2 className="text-base font-semibold text-[#161616] dark:text-white">
+                        Room & Venue Bookings
+                      </h2>
+                      <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+                        Room & venue bookings are restricted to Club & Faculty Admins. Students can view live availability below.
+                      </p>
                     </div>
-                  ))}
+                  ) : (
+                    <form
+                      onSubmit={handleBookingSubmit}
+                      className="space-y-4 rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]"
+                    >
+                      <h2 className="text-base font-semibold text-[#161616] dark:text-white">
+                        Book Room / Hall
+                      </h2>
+
+                      {role === 'club_admin' && (
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            Club / Society *
+                          </label>
+                          <select
+                            value={clubName}
+                            onChange={(e) => setClubName(e.target.value)}
+                            className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                          >
+                            {(studentClubs || []).map((club) => (
+                              <option key={club} value={club}>
+                                {club}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                          Room / Hall *
+                        </label>
+                        <select
+                          value={room}
+                          onChange={(e) => setRoom(e.target.value)}
+                          className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                        >
+                          {(rooms || []).map((r) => (
+                            <option key={r.id} value={r.name}>
+                              {r.name} (Cap: {r.capacity})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-3">
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            Date *
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            value={date}
+                            onChange={(e) => setDate(e.target.value)}
+                            className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            Start *
+                          </label>
+                          <input
+                            type="time"
+                            required
+                            value={startTime}
+                            onChange={(e) => setStartTime(e.target.value)}
+                            className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                            End *
+                          </label>
+                          <input
+                            type="time"
+                            required
+                            value={endTime}
+                            onChange={(e) => setEndTime(e.target.value)}
+                            className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                          Purpose
+                        </label>
+                        <input
+                          type="text"
+                          value={purpose}
+                          onChange={(e) => setPurpose(e.target.value)}
+                          placeholder="e.g., Robotics Sprint or Team Sync"
+                          className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
+                      >
+                        <Calendar className="h-4 w-4" />
+                        <span>
+                          {role === 'club_admin'
+                            ? 'Request Booking (Pending Approval)'
+                            : 'Check & Book Slot'}
+                        </span>
+                      </button>
+                    </form>
+                  )}
+
+                  {bookingFeedback && (
+                    <div
+                      className={`rounded-3xl border px-5 py-4 text-sm ${
+                        bookingFeedback.success
+                          ? 'border-[#72B0AB] bg-[#72B0AB]/20 text-[#161616] dark:text-white'
+                          : 'border-red-300 bg-red-50 text-red-900 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200'
+                      }`}
+                    >
+                      {bookingFeedback.success ? (
+                        <p className="font-medium tabular-nums">
+                          {bookingFeedback.booking.approvalStatus === 'Pending'
+                            ? `Requested (Pending Approval): ${bookingFeedback.booking.room} (${bookingFeedback.booking.startTime}–${bookingFeedback.booking.endTime})`
+                            : `Confirmed: ${bookingFeedback.booking.room} (${bookingFeedback.booking.startTime}–${bookingFeedback.booking.endTime})`}
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          <p className="font-medium">
+                            Conflict with {bookingFeedback.conflictingBooking?.purpose || 'existing booking'}.
+                          </p>
+                          {bookingFeedback.suggestedSlot && (
+                            <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#EEDBBF] bg-white px-3 py-2 text-xs dark:border-[#35302B] dark:bg-[#1F1D1B]">
+                              <span className="tabular-nums text-neutral-600 dark:text-neutral-300">
+                                Next 1-hr slot:{' '}
+                                <strong className="text-[#161616] dark:text-white">
+                                  {bookingFeedback.suggestedSlot.startTime}–{bookingFeedback.suggestedSlot.endTime}
+                                </strong>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleApplySuggestedSlot(bookingFeedback.suggestedSlot)}
+                                className="rounded-full bg-[#72B0AB] px-3 py-1 font-semibold text-[#161616]"
+                              >
+                                Apply
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
+                  <h3 className="mb-4 text-base font-semibold text-[#161616] dark:text-white">
+                    Current Bookings
+                  </h3>
+                  <div className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
+                    {bookings.map((b) => (
+                      <div
+                        key={b.id}
+                        className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                      >
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-semibold text-[#161616] dark:text-white">
+                              {b.room}
+                            </p>
+                            {b.approvalStatus === 'Pending' && (
+                              <span className="rounded-full bg-[#FFEDD1] px-2 py-0.5 text-[11px] font-semibold text-[#161616]">
+                                Pending
+                              </span>
+                            )}
+                            {b.approvalStatus === 'Rejected' && (
+                              <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
+                                Rejected
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                            {b.purpose} · {b.bookedBy}
+                          </p>
+                        </div>
+                        <div className="text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
+                          <p className="font-medium">{b.date}</p>
+                          <p className="text-neutral-400">
+                            {b.startTime}–{b.endTime}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
             </section>
@@ -1044,7 +1165,7 @@ export default function App() {
 
             {selectedTicket.status !== 'resolved' && (
               <div className="border-t border-[#EEDBBF] pt-3 dark:border-[#35302B]">
-                {role === 'student' ? (
+                {role !== 'faculty_admin' ? (
                   <button
                     type="button"
                     onClick={() => verifyTicket(selectedTicket.id)}

@@ -45,6 +45,7 @@ function mapInitialBookings(rooms) {
       endTime: index === 0 ? '17:00' : index === 1 ? '18:00' : '16:30',
       purpose: room.bookedBy ? `${room.bookedBy} Session` : 'Scheduled Event',
       bookedBy: room.bookedBy || 'Campus Organization',
+      approvalStatus: 'Approved',
     }));
 }
 
@@ -198,6 +199,7 @@ export function AppProvider({ children }) {
       endTime: payload.endTime,
       purpose: payload.purpose || 'Scheduled Session',
       bookedBy: payload.bookedBy || state.currentUser.name,
+      approvalStatus: state.role === 'faculty_admin' ? 'Approved' : 'Pending',
     };
 
     setState((prev) => ({
@@ -214,11 +216,32 @@ export function AppProvider({ children }) {
     };
   };
 
-  const toggleRole = () => {
+  const updateBookingStatus = (bookingId, status) => {
+    if (state.role !== 'faculty_admin') return;
+    if (status !== 'Approved' && status !== 'Rejected') return;
     setState((prev) => ({
       ...prev,
-      role: prev.role === 'student' ? 'admin' : 'student',
+      bookings: prev.bookings.map((b) =>
+        b.id === bookingId ? { ...b, approvalStatus: status } : b
+      ),
     }));
+  };
+
+  const setRole = (nextRole) => {
+    if (!['student', 'club_admin', 'faculty_admin'].includes(nextRole)) return;
+    setState((prev) => ({
+      ...prev,
+      role: nextRole,
+    }));
+  };
+
+  const toggleRole = () => {
+    const order = ['student', 'club_admin', 'faculty_admin'];
+    setState((prev) => {
+      const idx = order.indexOf(prev.role);
+      const next = order[(idx + 1) % order.length];
+      return { ...prev, role: next };
+    });
   };
 
   const value = {
@@ -235,6 +258,8 @@ export function AppProvider({ children }) {
     verifyTicket,
     resolveTicket,
     bookResource,
+    updateBookingStatus,
+    setRole,
     toggleRole,
   };
 
