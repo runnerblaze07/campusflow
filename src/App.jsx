@@ -18,6 +18,7 @@ import { useApp } from './context/AppContext';
 import { generateCampusReport } from './utils/reportGenerator';
 import TicketStatsBar from './components/TicketStatsBar';
 import CampusHeatmap from './components/CampusHeatmap';
+import DepartmentChart from './components/DepartmentChart';
 
 const THEME_KEY = 'campusflow_theme';
 
@@ -116,6 +117,7 @@ export default function App() {
   const [deptFilter, setDeptFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [selectedBlock, setSelectedBlock] = useState(null);
   const [selectedTicketId, setSelectedTicketId] = useState(null);
 
   // Book Resource form state
@@ -131,8 +133,23 @@ export default function App() {
     return ['All', ...Array.from(set)];
   }, [departments, tickets]);
 
+  const normalizedIssues = useMemo(
+    () =>
+      tickets.map((t) => ({
+        ...t,
+        status: t.status === 'resolved' ? 'Resolved' : 'Open',
+        duplicateCount: t.reportCount ?? t.duplicateCount ?? 1,
+      })),
+    [tickets]
+  );
+
   const filteredTickets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const blockName =
+      typeof selectedBlock === 'string'
+        ? selectedBlock.toLowerCase()
+        : selectedBlock?.name?.toLowerCase() || '';
+
     return tickets.filter((t) => {
       const matchesSearch =
         !q ||
@@ -146,15 +163,18 @@ export default function App() {
         statusFilter === 'All' ||
         (statusFilter === 'Open' && !isResolved) ||
         (statusFilter === 'Resolved' && isResolved);
-      return matchesSearch && matchesDept && matchesPriority && matchesStatus;
+      const matchesBlock =
+        !blockName || String(t.location || '').toLowerCase().includes(blockName);
+      return matchesSearch && matchesDept && matchesPriority && matchesStatus && matchesBlock;
     });
-  }, [tickets, searchQuery, deptFilter, priorityFilter, statusFilter]);
+  }, [tickets, searchQuery, deptFilter, priorityFilter, statusFilter, selectedBlock]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     deptFilter !== 'All' ||
     priorityFilter !== 'All' ||
-    statusFilter !== 'All';
+    statusFilter !== 'All' ||
+    selectedBlock !== null;
 
   const selectedTicket = useMemo(
     () => tickets.find((t) => t.id === selectedTicketId) || null,
@@ -433,18 +453,21 @@ export default function App() {
           </section>
         )}
 
-        {/* Tab 2: Live Tickets (Stats + Heatmap + Filters + Structured Table) */}
+        {/* Tab 2: Live Tickets (Stats + Heatmap + Department Chart + Filters + Table) */}
         {activeTab === 'tickets' && (
           <section className="space-y-6">
-            <TicketStatsBar
-              issues={tickets.map((t) => ({
-                ...t,
-                status: t.status === 'resolved' ? 'Resolved' : 'Open',
-                duplicateCount: t.reportCount ?? t.duplicateCount ?? 1,
-              }))}
-            />
+            <TicketStatsBar issues={normalizedIssues} />
 
-            <CampusHeatmap blocks={campusBlocks} />
+            <div className="grid gap-6 lg:grid-cols-2">
+              <CampusHeatmap
+                blocks={campusBlocks}
+                selectedBlock={selectedBlock}
+                onSelectBlock={(block) =>
+                  setSelectedBlock((prev) => (prev === block ? null : block))
+                }
+              />
+              <DepartmentChart issues={normalizedIssues} />
+            </div>
 
             <div className="space-y-3">
               {/* Search & Multi-Filter Bar */}
@@ -510,6 +533,7 @@ export default function App() {
                         setDeptFilter('All');
                         setPriorityFilter('All');
                         setStatusFilter('All');
+                        setSelectedBlock(null);
                       }}
                       className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                     >
