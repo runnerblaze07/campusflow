@@ -4,10 +4,12 @@ import {
   Calendar,
   CheckCircle2,
   FileDown,
+  Image as ImageIcon,
   ListChecks,
   Plus,
   ShieldCheck,
   UserCog,
+  X,
 } from 'lucide-react';
 import { useApp } from './context/AppContext';
 import { generateCampusReport } from './utils/reportGenerator';
@@ -32,6 +34,30 @@ function getSlaCountdown(slaDeadline, status) {
   return `${hours}h ${String(mins).padStart(2, '0')}m`;
 }
 
+function compressImage(file, maxWidth = 800, quality = 0.7) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = event.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function App() {
   const {
     role,
@@ -52,7 +78,9 @@ export default function App() {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [photo, setPhoto] = useState(null);
   const [ticketBanner, setTicketBanner] = useState(null);
+  const [photoModalUrl, setPhotoModalUrl] = useState(null);
 
   // Book Resource form state
   const [room, setRoom] = useState(rooms?.[0]?.name || 'Vivekananda Auditorium');
@@ -62,6 +90,18 @@ export default function App() {
   const [purpose, setPurpose] = useState('');
   const [bookingFeedback, setBookingFeedback] = useState(null);
 
+  const handlePhotoChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file, 800, 0.7);
+      setPhoto(compressed);
+    } catch {
+      setPhoto(null);
+    }
+    e.target.value = '';
+  };
+
   const handleReportSubmit = (e) => {
     e.preventDefault();
     if (!title.trim() || !location.trim()) return;
@@ -69,11 +109,13 @@ export default function App() {
       title: title.trim(),
       location: location.trim(),
       description: description.trim(),
+      photo,
     });
     setTicketBanner(result);
     setTitle('');
     setLocation('');
     setDescription('');
+    setPhoto(null);
   };
 
   const handleBookingSubmit = (e) => {
@@ -250,6 +292,43 @@ export default function App() {
                 />
               </div>
 
+              <div>
+                <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-400">
+                  Photo Attachment (Optional)
+                </label>
+                {photo ? (
+                  <div className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-950 p-2.5">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={photo}
+                        alt="Issue preview"
+                        className="h-12 w-12 rounded-md border border-zinc-800 object-cover"
+                      />
+                      <span className="text-xs text-zinc-300">Image attached (compressed)</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPhoto(null)}
+                      aria-label="Remove photo"
+                      className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-800 bg-zinc-950 px-3 py-3 text-xs text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200">
+                    <ImageIcon className="h-4 w-4 text-zinc-500" />
+                    <span>Upload photo (auto-compressed)</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handlePhotoChange}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
               <button
                 type="submit"
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
@@ -330,34 +409,47 @@ export default function App() {
                           {ticket.verifications || 0}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          {!isResolved && role === 'student' && (
-                            <button
-                              type="button"
-                              onClick={() => verifyTicket(ticket.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-700"
-                            >
-                              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                              <span>Confirm Issue</span>
-                            </button>
-                          )}
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {ticket.photo && (
+                              <button
+                                type="button"
+                                onClick={() => setPhotoModalUrl(ticket.photo)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-700"
+                              >
+                                <ImageIcon className="h-3.5 w-3.5 text-zinc-400" />
+                                <span>View Photo</span>
+                              </button>
+                            )}
 
-                          {!isResolved && role === 'admin' && (
-                            <button
-                              type="button"
-                              onClick={() => resolveTicket(ticket.id)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>Mark Resolved</span>
-                            </button>
-                          )}
+                            {!isResolved && role === 'student' && (
+                              <button
+                                type="button"
+                                onClick={() => verifyTicket(ticket.id)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-700"
+                              >
+                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                                <span>Confirm Issue</span>
+                              </button>
+                            )}
 
-                          {isResolved && (
-                            <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              Resolved
-                            </span>
-                          )}
+                            {!isResolved && role === 'admin' && (
+                              <button
+                                type="button"
+                                onClick={() => resolveTicket(ticket.id)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                <span>Mark Resolved</span>
+                              </button>
+                            )}
+
+                            {isResolved && (
+                              <span className="inline-flex items-center gap-1 text-xs text-emerald-400">
+                                <CheckCircle2 className="h-3.5 w-3.5" />
+                                Resolved
+                              </span>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -525,6 +617,32 @@ export default function App() {
           </section>
         )}
       </main>
+
+      {photoModalUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          onClick={() => setPhotoModalUrl(null)}
+        >
+          <div
+            className="relative max-w-2xl rounded-lg border border-zinc-800 bg-zinc-900 p-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setPhotoModalUrl(null)}
+              aria-label="Close photo preview"
+              className="absolute right-2 top-2 rounded-lg border border-zinc-700 bg-zinc-950 p-1.5 text-zinc-300 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <img
+              src={photoModalUrl}
+              alt="Ticket attachment"
+              className="max-h-[80vh] rounded-md object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

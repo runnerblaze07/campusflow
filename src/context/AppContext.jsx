@@ -136,6 +136,7 @@ export function AppProvider({ children }) {
         slaDeadline: candidateTicket.slaDeadline,
         createdAt: new Date().toISOString(),
         reportedBy: prev.currentUser.name,
+        photo: payload?.photo || null,
       };
       result = { ticket: newTicket, isDuplicate: false };
 
