@@ -4,90 +4,59 @@ import {
   classifyAndRoute,
   findDuplicateTicket,
 } from '../lib/automation';
+import {
+  CAMPUS_BLOCKS,
+  DEPARTMENTS,
+  ESCALATION_AUTHORITIES,
+  INITIAL_ISSUES,
+  INITIAL_ROOMS,
+  STUDENT_CLUBS,
+} from '../data/mockData';
 
-const STORAGE_KEY = 'campusflow_state_v1';
+const STORAGE_KEY = 'campusflow_state_v2';
+
+function mapInitialTickets(issues) {
+  return issues.map((issue) => {
+    const createdMs = issue.createdAt ? new Date(issue.createdAt).getTime() : Date.now();
+    const slaHours = issue.slaHours ?? 24;
+    const slaDeadline =
+      issue.slaDeadline || new Date(createdMs + slaHours * 60 * 60 * 1000).toISOString();
+
+    return {
+      ...issue,
+      status: String(issue.status || 'Open').toLowerCase() === 'resolved' ? 'resolved' : 'open',
+      reportCount: issue.duplicateCount ?? issue.reportCount ?? 1,
+      verifications: issue.upvotes ?? issue.verifications ?? (issue.verified ? 1 : 0),
+      slaHours,
+      slaDeadline,
+    };
+  });
+}
+
+function mapInitialBookings(rooms) {
+  const today = new Date().toISOString().slice(0, 10);
+  return rooms
+    .filter((room) => String(room.status).toLowerCase() === 'booked')
+    .map((room, index) => ({
+      id: `bkg-${room.id || index + 1}`,
+      room: room.name,
+      date: today,
+      startTime: index === 0 ? '14:00' : index === 1 ? '16:00' : '14:30',
+      endTime: index === 0 ? '17:00' : index === 1 ? '18:00' : '16:30',
+      purpose: room.bookedBy ? `${room.bookedBy} Session` : 'Scheduled Event',
+      bookedBy: room.bookedBy || 'Campus Organization',
+    }));
+}
 
 const INITIAL_STATE = {
   role: 'student',
   currentUser: {
     id: 'stu-1',
     name: 'Aarav Sharma',
-    hostel: 'Hostel H3',
-    xp: 120,
+    hostel: 'Kaveri Bhawan',
   },
-  tickets: [
-    {
-      id: 'tkt-101',
-      title: 'Wi-Fi router down on 2nd floor',
-      description: 'No internet connectivity in the east wing study lounge.',
-      location: 'Hostel H3 - 2nd Floor',
-      department: 'IT Support',
-      priority: 'High',
-      status: 'open',
-      reportCount: 3,
-      verifications: 2,
-      slaHours: 6,
-      slaDeadline: new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString(),
-      createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-      reportedBy: 'Aarav Sharma',
-    },
-    {
-      id: 'tkt-102',
-      title: 'Water pipe leak near washroom',
-      description: 'Continuous water leakage flooding the corridor.',
-      location: 'Hostel H1 - Ground Floor',
-      department: 'Hostel Maintenance',
-      priority: 'High',
-      status: 'open',
-      reportCount: 2,
-      verifications: 1,
-      slaHours: 6,
-      slaDeadline: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
-      createdAt: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
-      reportedBy: 'Priya Nair',
-    },
-    {
-      id: 'tkt-103',
-      title: 'Projector flickering in Lecture Hall 2',
-      description: 'Display cuts out every few minutes during lectures.',
-      location: 'Academic Block - LH2',
-      department: 'IT Support',
-      priority: 'Medium',
-      status: 'resolved',
-      reportCount: 1,
-      verifications: 1,
-      slaHours: 24,
-      slaDeadline: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
-      createdAt: new Date(Date.now() - 10 * 60 * 60 * 1000).toISOString(),
-      resolvedAt: new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString(),
-      reportedBy: 'Rohan Verma',
-    },
-  ],
-  bookings: [
-    {
-      id: 'bkg-201',
-      room: 'Robotics Lab 101',
-      date: new Date().toISOString().slice(0, 10),
-      startTime: '10:00',
-      endTime: '11:00',
-      purpose: 'Autonomous Drone Testing',
-      bookedBy: 'Aarav Sharma',
-    },
-    {
-      id: 'bkg-202',
-      room: 'Seminar Hall B',
-      date: new Date().toISOString().slice(0, 10),
-      startTime: '14:00',
-      endTime: '15:30',
-      purpose: 'AI Club Workshop',
-      bookedBy: 'Priya Nair',
-    },
-  ],
-  leaderboard: [
-    { id: 'stu-1', name: 'Aarav Sharma', hostel: 'Hostel H3', xp: 120, resolvedCount: 4 },
-    { id: 'stu-2', name: 'Priya Nair', hostel: 'Hostel H1', xp: 155, resolvedCount: 6 },
-    { id: 'stu-3', name: 'Rohan Verma', hostel: 'Hostel H2', xp: 95, resolvedCount: 3 },
-  ],
+  tickets: mapInitialTickets(INITIAL_ISSUES),
+  bookings: mapInitialBookings(INITIAL_ROOMS),
 };
 
 function loadInitialState() {
@@ -100,9 +69,6 @@ function loadInitialState() {
       currentUser: parsed.currentUser || INITIAL_STATE.currentUser,
       tickets: Array.isArray(parsed.tickets) ? parsed.tickets : INITIAL_STATE.tickets,
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : INITIAL_STATE.bookings,
-      leaderboard: Array.isArray(parsed.leaderboard)
-        ? parsed.leaderboard
-        : INITIAL_STATE.leaderboard,
     };
   } catch {
     return INITIAL_STATE;
@@ -121,40 +87,6 @@ export function AppProvider({ children }) {
       // Ignore storage quota errors
     }
   }, [state]);
-
-  const awardUserXp = (prevState, xpDelta, resolvedDelta = 0) => {
-    const updatedUser = {
-      ...prevState.currentUser,
-      xp: (prevState.currentUser.xp || 0) + xpDelta,
-    };
-
-    const existsInBoard = prevState.leaderboard.some(
-      (entry) => entry.id === updatedUser.id || entry.name === updatedUser.name
-    );
-
-    const updatedLeaderboard = existsInBoard
-      ? prevState.leaderboard.map((entry) =>
-          entry.id === updatedUser.id || entry.name === updatedUser.name
-            ? {
-                ...entry,
-                xp: (entry.xp || 0) + xpDelta,
-                resolvedCount: (entry.resolvedCount || 0) + resolvedDelta,
-              }
-            : entry
-        )
-      : [
-          ...prevState.leaderboard,
-          {
-            id: updatedUser.id,
-            name: updatedUser.name,
-            hostel: updatedUser.hostel,
-            xp: updatedUser.xp,
-            resolvedCount: resolvedDelta,
-          },
-        ];
-
-    return { updatedUser, updatedLeaderboard };
-  };
 
   const submitTicket = (payload) => {
     const routing = classifyAndRoute(
@@ -175,7 +107,6 @@ export function AppProvider({ children }) {
 
     setState((prev) => {
       const duplicate = findDuplicateTicket(candidateTicket, prev.tickets);
-      const { updatedUser, updatedLeaderboard } = awardUserXp(prev, 25);
 
       if (duplicate) {
         const updatedTicket = {
@@ -185,8 +116,6 @@ export function AppProvider({ children }) {
         result = { ticket: updatedTicket, isDuplicate: true };
         return {
           ...prev,
-          currentUser: updatedUser,
-          leaderboard: updatedLeaderboard,
           tickets: prev.tickets.map((t) =>
             t.id === duplicate.id ? updatedTicket : t
           ),
@@ -194,7 +123,7 @@ export function AppProvider({ children }) {
       }
 
       const newTicket = {
-        id: `tkt-${Date.now()}`,
+        id: `TKT-${Date.now().toString().slice(-4)}`,
         title: candidateTicket.title || 'Untitled Issue',
         description: candidateTicket.description || '',
         location: candidateTicket.location || 'Campus',
@@ -212,8 +141,6 @@ export function AppProvider({ children }) {
 
       return {
         ...prev,
-        currentUser: updatedUser,
-        leaderboard: updatedLeaderboard,
         tickets: [newTicket, ...prev.tickets],
       };
     });
@@ -226,14 +153,11 @@ export function AppProvider({ children }) {
       const target = prev.tickets.find((t) => t.id === ticketId);
       if (!target) return prev;
 
-      const { updatedUser, updatedLeaderboard } = awardUserXp(prev, 15);
       return {
         ...prev,
-        currentUser: updatedUser,
-        leaderboard: updatedLeaderboard,
         tickets: prev.tickets.map((t) =>
           t.id === ticketId
-            ? { ...t, verifications: (t.verifications || 0) + 1 }
+            ? { ...t, verifications: (t.verifications || 0) + 1, verified: true }
             : t
         ),
       };
@@ -245,11 +169,8 @@ export function AppProvider({ children }) {
       const target = prev.tickets.find((t) => t.id === ticketId);
       if (!target || target.status === 'resolved') return prev;
 
-      const { updatedUser, updatedLeaderboard } = awardUserXp(prev, 10, 1);
       return {
         ...prev,
-        currentUser: updatedUser,
-        leaderboard: updatedLeaderboard,
         tickets: prev.tickets.map((t) =>
           t.id === ticketId
             ? { ...t, status: 'resolved', resolvedAt: new Date().toISOString() }
@@ -274,7 +195,7 @@ export function AppProvider({ children }) {
       date: payload.date || new Date().toISOString().slice(0, 10),
       startTime: payload.startTime,
       endTime: payload.endTime,
-      purpose: payload.purpose || 'Study Session',
+      purpose: payload.purpose || 'Scheduled Session',
       bookedBy: payload.bookedBy || state.currentUser.name,
     };
 
@@ -303,8 +224,12 @@ export function AppProvider({ children }) {
     role: state.role,
     tickets: state.tickets,
     bookings: state.bookings,
-    leaderboard: state.leaderboard,
     currentUser: state.currentUser,
+    rooms: INITIAL_ROOMS,
+    campusBlocks: CAMPUS_BLOCKS,
+    departments: DEPARTMENTS,
+    escalationAuthorities: ESCALATION_AUTHORITIES,
+    studentClubs: STUDENT_CLUBS,
     submitTicket,
     verifyTicket,
     resolveTicket,

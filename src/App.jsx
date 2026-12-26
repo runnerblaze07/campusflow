@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -7,7 +7,6 @@ import {
   ListChecks,
   Plus,
   ShieldCheck,
-  Trophy,
   UserCog,
 } from 'lucide-react';
 import { useApp } from './context/AppContext';
@@ -31,20 +30,12 @@ function getSlaCountdown(slaDeadline, status) {
   return `${hours}h ${String(mins).padStart(2, '0')}m`;
 }
 
-function getUserBadge(xp) {
-  if (xp >= 200) return 'Guardian';
-  if (xp >= 120) return 'Gold';
-  if (xp >= 60) return 'Silver';
-  return 'Bronze';
-}
-
 export default function App() {
   const {
     role,
     tickets,
     bookings,
-    leaderboard,
-    currentUser,
+    rooms,
     submitTicket,
     verifyTicket,
     resolveTicket,
@@ -61,17 +52,12 @@ export default function App() {
   const [ticketBanner, setTicketBanner] = useState(null);
 
   // Book Resource form state
-  const [room, setRoom] = useState('Robotics Lab 101');
+  const [room, setRoom] = useState(rooms?.[0]?.name || 'Vivekananda Auditorium');
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [startTime, setStartTime] = useState('10:00');
   const [endTime, setEndTime] = useState('11:00');
   const [purpose, setPurpose] = useState('');
   const [bookingFeedback, setBookingFeedback] = useState(null);
-
-  const sortedLeaderboard = useMemo(
-    () => [...leaderboard].sort((a, b) => (b.xp ?? 0) - (a.xp ?? 0)),
-    [leaderboard]
-  );
 
   const handleReportSubmit = (e) => {
     e.preventDefault();
@@ -95,7 +81,7 @@ export default function App() {
       date,
       startTime,
       endTime,
-      purpose: purpose.trim() || 'Study Session',
+      purpose: purpose.trim() || 'Scheduled Session',
     });
     setBookingFeedback(res);
     if (res.success) {
@@ -115,7 +101,6 @@ export default function App() {
     { id: 'report', label: 'Report Issue', icon: Plus },
     { id: 'tickets', label: `Live Tickets (${tickets.length})`, icon: ListChecks },
     { id: 'bookings', label: 'Book Resource', icon: Calendar },
-    { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
   ];
 
   return (
@@ -132,12 +117,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/70 px-2.5 py-1 text-xs text-zinc-300 tabular-nums">
-              <span className="font-medium text-zinc-100">{currentUser.xp} XP</span>
-              <span className="text-zinc-700">•</span>
-              <span className="text-zinc-400">{getUserBadge(currentUser.xp)}</span>
-            </div>
-
             <button
               type="button"
               onClick={toggleRole}
@@ -149,7 +128,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => generateCampusReport(tickets, bookings, leaderboard)}
+              onClick={() => generateCampusReport(tickets, bookings)}
               className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
             >
               <FileDown className="h-3.5 w-3.5" />
@@ -204,8 +183,8 @@ export default function App() {
                   <div className="space-y-0.5">
                     <p className="font-medium">
                       {ticketBanner.isDuplicate
-                        ? `Duplicate clustered (${ticketBanner.ticket.reportCount}x reports) • +25 XP`
-                        : 'Issue submitted & routed • +25 XP'}
+                        ? `Duplicate clustered (${ticketBanner.ticket.reportCount}x reports)`
+                        : 'Issue submitted & routed'}
                     </p>
                     <p className="text-xs text-zinc-300 tabular-nums">
                       {ticketBanner.ticket.department} · {ticketBanner.ticket.priority} · SLA{' '}
@@ -236,7 +215,7 @@ export default function App() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Wi-Fi router down or Water pipe leak"
+                  placeholder="e.g., Wi-Fi outage or Water supply issue"
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
@@ -250,7 +229,7 @@ export default function App() {
                   required
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g., Hostel H3 - 2nd Floor"
+                  placeholder="e.g., Kaveri Bhawan"
                   className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
                 />
               </div>
@@ -273,7 +252,7 @@ export default function App() {
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
               >
                 <Plus className="h-4 w-4" />
-                <span>Submit Issue (+25 XP)</span>
+                <span>Submit Issue</span>
               </button>
             </form>
           </section>
@@ -298,6 +277,7 @@ export default function App() {
                     <th className="px-4 py-3 font-medium">Priority</th>
                     <th className="px-4 py-3 font-medium">SLA</th>
                     <th className="px-4 py-3 font-medium text-right">Reports</th>
+                    <th className="px-4 py-3 font-medium text-right">Confirmed</th>
                     <th className="px-4 py-3 font-medium text-right">Action</th>
                   </tr>
                 </thead>
@@ -332,6 +312,9 @@ export default function App() {
                         <td className="px-4 py-3 text-right text-xs text-zinc-300 tabular-nums">
                           {ticket.reportCount || 1}x
                         </td>
+                        <td className="px-4 py-3 text-right text-xs text-zinc-300 tabular-nums">
+                          {ticket.verifications || 0}
+                        </td>
                         <td className="px-4 py-3 text-right">
                           {!isResolved && role === 'student' && (
                             <button
@@ -340,7 +323,7 @@ export default function App() {
                               className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-700"
                             >
                               <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                              <span>Verify (+15 XP)</span>
+                              <span>Confirm Issue</span>
                             </button>
                           )}
 
@@ -379,19 +362,23 @@ export default function App() {
                 onSubmit={handleBookingSubmit}
                 className="space-y-4 rounded-lg border border-zinc-800 bg-zinc-900/70 p-5"
               >
-                <h2 className="text-sm font-semibold text-zinc-100">Book Room / Lab</h2>
+                <h2 className="text-sm font-semibold text-zinc-100">Book Room / Hall</h2>
 
                 <div>
                   <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-400">
-                    Room / Lab *
+                    Room / Hall *
                   </label>
-                  <input
-                    type="text"
-                    required
+                  <select
                     value={room}
                     onChange={(e) => setRoom(e.target.value)}
                     className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
-                  />
+                  >
+                    {(rooms || []).map((r) => (
+                      <option key={r.id} value={r.name}>
+                        {r.name} (Cap: {r.capacity})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
@@ -519,51 +506,6 @@ export default function App() {
                   </div>
                 ))}
               </div>
-            </div>
-          </section>
-        )}
-
-        {/* Tab 4: Leaderboard (Structured Table) */}
-        {activeTab === 'leaderboard' && (
-          <section className="mx-auto max-w-3xl space-y-3">
-            <h2 className="text-sm font-semibold text-zinc-100">
-              Hostel & Student Efficiency Rankings
-            </h2>
-
-            <div className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900/70">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-zinc-800 text-xs uppercase tracking-wider text-zinc-400">
-                    <th className="px-4 py-3 font-medium">Rank</th>
-                    <th className="px-4 py-3 font-medium">Student</th>
-                    <th className="px-4 py-3 font-medium">Hostel</th>
-                    <th className="px-4 py-3 font-medium text-right">Resolved</th>
-                    <th className="px-4 py-3 font-medium text-right">XP</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800/80">
-                  {sortedLeaderboard.map((entry, idx) => (
-                    <tr
-                      key={entry.id || entry.name}
-                      className="transition-colors hover:bg-zinc-800/40"
-                    >
-                      <td className="px-4 py-3 text-xs font-medium text-zinc-400 tabular-nums">
-                        #{idx + 1}
-                      </td>
-                      <td className="px-4 py-3 font-medium text-zinc-100">{entry.name}</td>
-                      <td className="px-4 py-3 text-xs text-zinc-400">
-                        {entry.hostel || 'Campus'}
-                      </td>
-                      <td className="px-4 py-3 text-right text-xs text-zinc-300 tabular-nums">
-                        {entry.resolvedCount ?? 0}
-                      </td>
-                      <td className="px-4 py-3 text-right text-xs font-semibold text-indigo-400 tabular-nums">
-                        {entry.xp ?? 0} XP
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </section>
         )}

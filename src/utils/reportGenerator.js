@@ -1,10 +1,10 @@
 import { jsPDF } from 'jspdf';
 
 /**
- * Exports a formatted PDF summary of open/resolved tickets, SLA status,
- * room utilization, and top hostel/student efficiency rankings.
+ * Exports a formatted PDF Operations Summary of open/resolved tickets,
+ * SLA status, department breakdown, and room utilization.
  */
-export function generateCampusReport(tickets = [], bookings = [], leaderboard = []) {
+export function generateCampusReport(tickets = [], bookings = []) {
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 40;
@@ -33,7 +33,7 @@ export function generateCampusReport(tickets = [], bookings = [], leaderboard = 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
   doc.setTextColor(15, 23, 42);
-  doc.text('CampusFlow Operations Report', margin, y);
+  doc.text('CampusFlow Operations Summary', margin, y);
   y += 18;
 
   doc.setFont('helvetica', 'normal');
@@ -65,21 +65,42 @@ export function generateCampusReport(tickets = [], bookings = [], leaderboard = 
     doc.text(line, margin, y);
     y += 16;
   }
-  y += 6;
+  y += 8;
 
-  tickets.slice(0, 10).forEach((ticket, idx) => {
-    ensureSpace(16);
-    const status = String(ticket.status || 'open').toUpperCase();
-    const reports = ticket.reportCount ?? 1;
-    const line = `${idx + 1}. [${status}] ${ticket.title || 'Untitled'} — ${ticket.department || 'General'} (${ticket.priority || 'Low'}, ${reports}x reports)`;
+  // 2. Department Breakdown
+  addSectionTitle('2. Department Breakdown');
+  const deptCounts = tickets.reduce((acc, ticket) => {
+    const dept = ticket.department || 'General';
+    if (!acc[dept]) acc[dept] = { open: 0, resolved: 0 };
+    if (String(ticket.status).toLowerCase() === 'resolved') {
+      acc[dept].resolved += 1;
+    } else {
+      acc[dept].open += 1;
+    }
+    return acc;
+  }, {});
+
+  const deptEntries = Object.entries(deptCounts);
+  if (deptEntries.length === 0) {
     doc.setFontSize(9.5);
-    doc.text(line.slice(0, 95), margin + 8, y);
+    doc.text('No department tickets recorded.', margin + 8, y);
     y += 14;
-  });
+  } else {
+    deptEntries.forEach(([dept, counts]) => {
+      ensureSpace(16);
+      doc.setFontSize(9.5);
+      doc.text(
+        `${dept}: ${counts.open} Open, ${counts.resolved} Resolved`,
+        margin + 8,
+        y
+      );
+      y += 14;
+    });
+  }
   y += 12;
 
-  // 2. Room Utilization
-  addSectionTitle('2. Room & Lab Utilization');
+  // 3. Room Utilization
+  addSectionTitle('3. Room & Lab Utilization');
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.5);
   doc.setTextColor(51, 65, 85);
@@ -91,39 +112,18 @@ export function generateCampusReport(tickets = [], bookings = [], leaderboard = 
     doc.text('No room bookings recorded.', margin + 8, y);
     y += 14;
   } else {
-    bookings.slice(0, 10).forEach((booking, idx) => {
+    bookings.slice(0, 12).forEach((booking, idx) => {
       ensureSpace(16);
       const room = booking.room || booking.resource || 'Room';
       const slot = `${booking.date || 'TBD'} ${booking.startTime || ''}-${booking.endTime || ''}`.trim();
       const owner = booking.bookedBy || 'Campus User';
       doc.setFontSize(9.5);
-      doc.text(`${idx + 1}. ${room} | ${slot} | ${booking.purpose || 'Session'} (${owner})`.slice(0, 95), margin + 8, y);
-      y += 14;
-    });
-  }
-  y += 12;
-
-  // 3. Top Hostel & Student Efficiency Rankings
-  addSectionTitle('3. Top Hostel & Student Efficiency Rankings');
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
-  doc.setTextColor(51, 65, 85);
-
-  const sortedBoard = [...leaderboard].sort((a, b) => (b.xp ?? 0) - (a.xp ?? 0));
-  if (sortedBoard.length === 0) {
-    doc.text('No leaderboard entries available.', margin + 8, y);
-    y += 14;
-  } else {
-    sortedBoard.slice(0, 10).forEach((entry, idx) => {
-      ensureSpace(16);
-      const hostel = entry.hostel ? ` (${entry.hostel})` : '';
-      const resolved = entry.resolvedCount != null ? ` | Resolved: ${entry.resolvedCount}` : '';
       doc.text(
-        `#${idx + 1} ${entry.name || 'Student'}${hostel} — ${entry.xp ?? 0} XP${resolved}`,
+        `${idx + 1}. ${room} | ${slot} | ${booking.purpose || 'Session'} (${owner})`.slice(0, 95),
         margin + 8,
         y
       );
-      y += 15;
+      y += 14;
     });
   }
 
