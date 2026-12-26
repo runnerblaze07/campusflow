@@ -22,59 +22,67 @@ export default function TicketStatsBar({ issues = [] }) {
     {
       label: "Open Tickets",
       value: openTickets,
-      detail: `${issues.length} total tracked`,
+      badge: `${issues.length} total`,
+      badgeClass: "bg-[#FFEDD1] text-[#161616]",
       icon: ClipboardList,
-      valueClass: "text-zinc-900 dark:text-zinc-100",
     },
     {
-      label: "Critical / SLA Urgent",
+      label: "Critical / Urgent",
       value: criticalUrgent,
-      detail: "Priority Critical or ≤ 2h SLA",
-      icon: AlertTriangle,
-      valueClass:
+      badge: "≤ 2h SLA",
+      badgeClass:
         criticalUrgent > 0
-          ? "text-red-600 dark:text-red-400"
-          : "text-zinc-900 dark:text-zinc-100",
+          ? "bg-red-500/20 text-red-700 dark:text-red-300"
+          : "bg-[#72B0AB] text-[#161616]",
+      icon: AlertTriangle,
     },
     {
-      label: "Clustered Duplicates",
+      label: "Clustered",
       value: clusteredCount,
-      detail: `${groupedReports} grouped reports`,
+      badge: `${groupedReports} reports`,
+      badgeClass: "bg-[#72B0AB] text-[#161616]",
       icon: Layers,
-      valueClass: "text-indigo-600 dark:text-indigo-400",
     },
     {
       label: "Resolved",
       value: resolvedCount,
-      detail: "Closed & verified tickets",
+      badge: "Completed",
+      badgeClass: "bg-[#FFEDD1] text-[#161616]",
       icon: CheckCircle2,
-      valueClass: "text-emerald-600 dark:text-emerald-400",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {stats.map(({ label, value, detail, icon: Icon, valueClass }) => (
-        <div
-          key={label}
-          className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900/70"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              {label}
-            </span>
-            <Icon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          </div>
-          <p
-            className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${valueClass}`}
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {stats.map((stat) => {
+        const Icon = stat.icon;
+        return (
+          <div
+            key={stat.label}
+            className="rounded-3xl border border-[#EEDBBF] bg-white p-5 transition-colors dark:border-[#35302B] dark:bg-[#262320]"
           >
-            {value}
-          </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            {detail}
-          </p>
-        </div>
-      ))}
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                {stat.label}
+              </span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFF8EE] text-[#161616] dark:bg-[#1A1918] dark:text-[#FFEDD1]">
+                <Icon className="h-4 w-4" />
+              </span>
+            </div>
+
+            <div className="mt-4 flex items-end justify-between gap-2">
+              <span className="text-3xl font-semibold tracking-tight text-[#161616] tabular-nums sm:text-4xl dark:text-white">
+                {stat.value}
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${stat.badgeClass}`}
+              >
+                {stat.badge}
+              </span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

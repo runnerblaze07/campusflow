@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   FileDown,
   Image as ImageIcon,
+  Layers,
   ListChecks,
   Moon,
   Plus,
@@ -24,13 +25,13 @@ const THEME_KEY = 'campusflow_theme';
 
 const PRIORITY_BADGE = {
   Critical:
-    'border-red-200 bg-red-50 text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-400',
+    'border-red-200 bg-red-50 text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300',
   High:
-    'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/60 dark:text-orange-400',
+    'border-amber-200 bg-[#FFEDD1] text-[#161616] dark:border-amber-900/70 dark:bg-amber-950/60 dark:text-amber-300',
   Medium:
-    'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/60 dark:text-amber-300',
+    'border-[#72B0AB]/40 bg-[#72B0AB]/20 text-[#161616] dark:text-[#72B0AB]',
   Low:
-    'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-300',
+    'border-[#EEDBBF] bg-[#FFF8EE] text-[#161616] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-300',
 };
 
 function getSlaCountdown(slaDeadline, status) {
@@ -77,6 +78,7 @@ export default function App() {
     campusBlocks,
     departments,
     escalationAuthorities,
+    currentUser,
     submitTicket,
     verifyTicket,
     resolveTicket,
@@ -102,7 +104,7 @@ export default function App() {
     }
   }, [theme]);
 
-  const [activeTab, setActiveTab] = useState('report');
+  const [activeTab, setActiveTab] = useState('tickets');
 
   // Report Issue form state
   const [title, setTitle] = useState('');
@@ -128,11 +130,6 @@ export default function App() {
   const [purpose, setPurpose] = useState('');
   const [bookingFeedback, setBookingFeedback] = useState(null);
 
-  const departmentOptions = useMemo(() => {
-    const set = new Set([...(departments || []), ...tickets.map((t) => t.department).filter(Boolean)]);
-    return ['All', ...Array.from(set)];
-  }, [departments, tickets]);
-
   const normalizedIssues = useMemo(
     () =>
       tickets.map((t) => ({
@@ -142,6 +139,16 @@ export default function App() {
       })),
     [tickets]
   );
+
+  const openTicketCount = useMemo(
+    () => tickets.filter((t) => t.status !== 'resolved').length,
+    [tickets]
+  );
+
+  const departmentOptions = useMemo(() => {
+    const set = new Set([...(departments || []), ...tickets.map((t) => t.department).filter(Boolean)]);
+    return ['All', ...Array.from(set)];
+  }, [departments, tickets]);
 
   const filteredTickets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -244,285 +251,365 @@ export default function App() {
     setBookingFeedback(null);
   };
 
-  const tabs = [
+  const navItems = [
     { id: 'report', label: 'Report Issue', icon: Plus },
-    { id: 'tickets', label: `Live Tickets (${tickets.length})`, icon: ListChecks },
+    { id: 'tickets', label: 'Live Tickets', icon: ListChecks, badge: openTicketCount },
     { id: 'bookings', label: 'Book Resource', icon: Calendar },
   ];
 
+  const pageMeta = {
+    report: {
+      title: 'Report an Issue',
+      subtitle: 'Auto-routed by keyword rules with instant duplicate clustering.',
+    },
+    tickets: {
+      title: 'Operations Overview',
+      subtitle: 'Live campus tickets, block health, and department workload.',
+    },
+    bookings: {
+      title: 'Resource Scheduling',
+      subtitle: 'Reserve campus halls and labs with automatic conflict detection.',
+    },
+  }[activeTab];
+
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
-      {/* Compact Top Bar */}
-      <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-              CampusFlow
-            </span>
-            <span className="text-zinc-300 dark:text-zinc-700">/</span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">Operations</span>
+    <div className="flex min-h-screen bg-[#161616] text-[#161616] antialiased dark:text-white">
+      {/* Desktop Collapsible Instagram-Style Sidebar */}
+      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#161616] px-3 py-5 text-white transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-[240px] md:flex">
+        <div className="space-y-8">
+          {/* Logo */}
+          <div className="flex items-center gap-3 px-2">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#72B0AB] text-[#161616]">
+              <Layers className="h-5 w-5" />
+            </div>
+            <div className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+              <p className="text-base font-bold tracking-tight text-white">CampusFlow</p>
+              <p className="text-[11px] text-neutral-400">Operations</p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              aria-label="Toggle color theme"
-              className="inline-flex items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 p-1.5 text-zinc-600 transition-colors hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-zinc-100"
-            >
-              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleRole}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300 dark:hover:border-zinc-700 dark:hover:text-zinc-100"
-            >
-              <UserCog className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-400" />
-              <span>{role === 'admin' ? 'Admin' : 'Student'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => generateCampusReport(tickets, bookings)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
-            >
-              <FileDown className="h-3.5 w-3.5" />
-              <span>Export PDF</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Underline Navigation Tabs */}
-        <div className="mx-auto flex max-w-6xl gap-6 px-4">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 border-b-2 py-2.5 text-xs font-medium transition-colors ${
-                  isActive
-                    ? 'border-indigo-600 text-zinc-900 dark:border-indigo-500 dark:text-zinc-100'
-                    : 'border-transparent text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </header>
-
-      {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        {/* Tab 1: Report Issue */}
-        {activeTab === 'report' && (
-          <section className="mx-auto max-w-xl space-y-4">
-            {ticketBanner?.ticket && (
-              <div
-                className={`rounded-lg border px-4 py-3 text-sm ${
-                  ticketBanner.isDuplicate
-                    ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-200'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-200'
-                }`}
-              >
-                <div className="flex items-start gap-2.5">
-                  {ticketBanner.isDuplicate ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                  ) : (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+          {/* Nav Items */}
+          <nav className="space-y-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex w-full items-center justify-between rounded-full px-3 py-2.5 text-sm transition-colors ${
+                    isActive
+                      ? 'bg-white font-semibold text-[#161616]'
+                      : 'text-neutral-400 hover:bg-white/10 hover:text-white'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon className="h-5 w-5 shrink-0" />
+                    <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+                      {item.label}
+                    </span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <span className="ml-2 flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#72B0AB] px-1.5 text-[11px] font-bold text-[#161616] tabular-nums opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+                      {item.badge}
+                    </span>
                   )}
-                  <div className="space-y-0.5">
-                    <p className="font-medium">
-                      {ticketBanner.isDuplicate
-                        ? `Duplicate clustered (${ticketBanner.ticket.reportCount}x reports)`
-                        : 'Issue submitted & routed'}
-                    </p>
-                    <p className="text-xs opacity-80 tabular-nums">
-                      {ticketBanner.ticket.department} · {ticketBanner.ticket.priority} · SLA{' '}
-                      {getSlaCountdown(ticketBanner.ticket.slaDeadline, ticketBanner.ticket.status)}
-                    </p>
-                  </div>
-                </div>
-              </div>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Utility Card */}
+        <div className="space-y-2 rounded-2xl bg-[#22201E] p-2">
+          <button
+            type="button"
+            onClick={toggleRole}
+            title={`Role: ${role === 'admin' ? 'Admin' : 'Student'}`}
+            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-[#FFEDD1] transition-colors hover:bg-white/10"
+          >
+            <UserCog className="h-4 w-4 shrink-0 text-[#72B0AB]" />
+            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+              Role: {role === 'admin' ? 'Admin' : 'Student'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+            title="Toggle theme"
+            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-neutral-300 transition-colors hover:bg-white/10"
+          >
+            {theme === 'dark' ? (
+              <Sun className="h-4 w-4 shrink-0 text-[#FFEDD1]" />
+            ) : (
+              <Moon className="h-4 w-4 shrink-0 text-[#72B0AB]" />
             )}
+            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+              {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            </span>
+          </button>
 
-            <form
-              onSubmit={handleReportSubmit}
-              className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/70"
-            >
-              <div>
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">New Issue</h2>
-                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                  Auto-routed by keyword rules with duplicate clustering.
-                </p>
+          <button
+            type="button"
+            onClick={() => generateCampusReport(tickets, bookings)}
+            title="Export PDF Report"
+            className="flex w-full items-center gap-3 rounded-xl bg-[#72B0AB] px-2.5 py-2 text-xs font-semibold text-[#161616] transition-opacity hover:opacity-90"
+          >
+            <FileDown className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+              Export PDF
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Rounded Canvas */}
+      <div className="min-w-0 flex-1 bg-[#FFF8EE] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#1F1D1B]">
+        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
+          {/* Top Header Bar Inside Canvas */}
+          <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFEDD1] text-xs font-bold text-[#161616]">
+                {currentUser?.name
+                  ?.split(' ')
+                  .map((n) => n[0])
+                  .join('') || 'CF'}
               </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g., Wi-Fi outage or Water supply issue"
-                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600"
-                />
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-[#161616] dark:text-white">
+                  {currentUser?.name || 'Campus User'}
+                </span>
+                <span className="rounded-full bg-[#72B0AB]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#161616] dark:bg-[#72B0AB] dark:text-[#161616]">
+                  {role === 'admin' ? 'Admin' : 'Student'}
+                </span>
               </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Location *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="e.g., Kaveri Bhawan"
-                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Description
-                </label>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional details for routing and priority..."
-                  className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Photo Attachment (Optional)
-                </label>
-                {photo ? (
-                  <div className="flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 p-2.5 dark:border-zinc-800 dark:bg-zinc-950">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={photo}
-                        alt="Issue preview"
-                        className="h-12 w-12 rounded-md border border-zinc-200 object-cover dark:border-zinc-800"
-                      />
-                      <span className="text-xs text-zinc-600 dark:text-zinc-300">
-                        Image attached (compressed)
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPhoto(null)}
-                      aria-label="Remove photo"
-                      className="rounded-lg border border-zinc-200 bg-white p-1.5 text-zinc-500 transition-colors hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-3 py-3 text-xs text-zinc-500 transition-colors hover:border-zinc-400 hover:text-zinc-800 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-200">
-                    <ImageIcon className="h-4 w-4 text-zinc-400 dark:text-zinc-500" />
-                    <span>Upload photo (auto-compressed)</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoChange}
-                      className="hidden"
-                    />
-                  </label>
-                )}
-              </div>
-
-              <button
-                type="submit"
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Submit Issue</span>
-              </button>
-            </form>
-          </section>
-        )}
-
-        {/* Tab 2: Live Tickets (Stats + Heatmap + Department Chart + Filters + Table) */}
-        {activeTab === 'tickets' && (
-          <section className="space-y-6">
-            <TicketStatsBar issues={normalizedIssues} />
-
-            <div className="grid gap-6 lg:grid-cols-2">
-              <CampusHeatmap
-                blocks={campusBlocks}
-                selectedBlock={selectedBlock}
-                onSelectBlock={(block) =>
-                  setSelectedBlock((prev) => (prev === block ? null : block))
-                }
-              />
-              <DepartmentChart issues={normalizedIssues} />
             </div>
 
-            <div className="space-y-3">
-              {/* Search & Multi-Filter Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white p-2.5 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <div className="relative min-w-[200px] flex-1">
-                  <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-400 dark:text-zinc-500" />
+            <div className="flex flex-1 items-center justify-end gap-2.5 sm:flex-initial">
+              <div className="relative w-full max-w-xs sm:w-64">
+                <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-neutral-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    if (activeTab !== 'tickets') setActiveTab('tickets');
+                  }}
+                  placeholder="Search tickets..."
+                  className="w-full rounded-full border border-[#EEDBBF] bg-white py-2 pl-9 pr-4 text-xs text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#262320] dark:text-white dark:placeholder-neutral-500"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => generateCampusReport(tickets, bookings)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2 text-xs font-semibold text-[#161616] transition-opacity hover:opacity-90"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Export PDF</span>
+              </button>
+            </div>
+          </header>
+
+          {/* Page Heading */}
+          <div className="mb-6">
+            <h1 className="text-3xl font-semibold tracking-tight text-[#161616] dark:text-white">
+              {pageMeta.title}
+            </h1>
+            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+              {pageMeta.subtitle}
+            </p>
+          </div>
+
+          {/* Tab 1: Report Issue */}
+          {activeTab === 'report' && (
+            <section className="mx-auto max-w-xl space-y-4">
+              {ticketBanner?.ticket && (
+                <div
+                  className={`rounded-3xl border px-5 py-4 text-sm ${
+                    ticketBanner.isDuplicate
+                      ? 'border-amber-300 bg-[#FFEDD1] text-[#161616]'
+                      : 'border-[#72B0AB] bg-[#72B0AB]/20 text-[#161616] dark:text-white'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    {ticketBanner.isDuplicate ? (
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                    ) : (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4D8B86] dark:text-[#72B0AB]" />
+                    )}
+                    <div className="space-y-0.5">
+                      <p className="font-semibold">
+                        {ticketBanner.isDuplicate
+                          ? `Duplicate clustered (${ticketBanner.ticket.reportCount}x reports)`
+                          : 'Issue submitted & routed'}
+                      </p>
+                      <p className="text-xs opacity-80 tabular-nums">
+                        {ticketBanner.ticket.department} · {ticketBanner.ticket.priority} · SLA{' '}
+                        {getSlaCountdown(ticketBanner.ticket.slaDeadline, ticketBanner.ticket.status)}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <form
+                onSubmit={handleReportSubmit}
+                className="space-y-4 rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]"
+              >
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Title *
+                  </label>
                   <input
                     type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search title, location, or ID..."
-                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g., Wi-Fi outage or Water supply issue"
+                    className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={deptFilter}
-                    onChange={(e) => setDeptFilter(e.target.value)}
-                    className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-700 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
-                  >
-                    {departmentOptions.map((dept) => (
-                      <option key={dept} value={dept}>
-                        {dept === 'All' ? 'All Departments' : dept}
-                      </option>
-                    ))}
-                  </select>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Location *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="e.g., Kaveri Bhawan"
+                    className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
+                  />
+                </div>
 
-                  <select
-                    value={priorityFilter}
-                    onChange={(e) => setPriorityFilter(e.target.value)}
-                    className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-700 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300"
-                  >
-                    {['All', 'Critical', 'High', 'Medium', 'Low'].map((p) => (
-                      <option key={p} value={p}>
-                        {p === 'All' ? 'All Priorities' : p}
-                      </option>
-                    ))}
-                  </select>
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Description
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Optional details for routing and priority..."
+                    className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
+                  />
+                </div>
 
-                  <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 dark:border-zinc-800 dark:bg-zinc-950">
-                    {['All', 'Open', 'Resolved'].map((s) => (
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Photo Attachment (Optional)
+                  </label>
+                  {photo ? (
+                    <div className="flex items-center justify-between rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 p-2.5 dark:border-[#35302B] dark:bg-[#1F1D1B]">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={photo}
+                          alt="Issue preview"
+                          className="h-12 w-12 rounded-xl border border-[#EEDBBF] object-cover dark:border-[#35302B]"
+                        />
+                        <span className="text-xs text-neutral-600 dark:text-neutral-300">
+                          Image attached (compressed)
+                        </span>
+                      </div>
                       <button
-                        key={s}
                         type="button"
-                        onClick={() => setStatusFilter(s)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                          statusFilter === s
-                            ? 'bg-indigo-600 text-white'
-                            : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                        }`}
+                        onClick={() => setPhoto(null)}
+                        aria-label="Remove photo"
+                        className="rounded-full border border-[#EEDBBF] bg-white p-1.5 text-neutral-500 hover:text-[#161616] dark:border-[#35302B] dark:bg-[#262320] dark:text-neutral-400 dark:hover:text-white"
                       >
-                        {s}
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                    ))}
+                    </div>
+                  ) : (
+                    <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-3 text-xs text-neutral-500 transition-colors hover:border-[#72B0AB] hover:text-[#161616] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-400 dark:hover:border-[#72B0AB] dark:hover:text-white">
+                      <ImageIcon className="h-4 w-4" />
+                      <span>Upload photo (auto-compressed)</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoChange}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Submit Issue</span>
+                </button>
+              </form>
+            </section>
+          )}
+
+          {/* Tab 2: Live Tickets Bento Grid */}
+          {activeTab === 'tickets' && (
+            <section className="space-y-6">
+              <TicketStatsBar issues={normalizedIssues} />
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <CampusHeatmap
+                  blocks={campusBlocks}
+                  selectedBlock={selectedBlock}
+                  onSelectBlock={(block) =>
+                    setSelectedBlock((prev) => (prev === block ? null : block))
+                  }
+                />
+                <DepartmentChart issues={normalizedIssues} />
+              </div>
+
+              <div className="space-y-3">
+                {/* Pill Filter Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-[#EEDBBF] bg-white p-3 dark:border-[#35302B] dark:bg-[#262320]">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={deptFilter}
+                      onChange={(e) => setDeptFilter(e.target.value)}
+                      className="rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-3 py-1.5 text-xs font-medium text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                    >
+                      {departmentOptions.map((dept) => (
+                        <option key={dept} value={dept}>
+                          {dept === 'All' ? 'All Departments' : dept}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={priorityFilter}
+                      onChange={(e) => setPriorityFilter(e.target.value)}
+                      className="rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-3 py-1.5 text-xs font-medium text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                    >
+                      {['All', 'Critical', 'High', 'Medium', 'Low'].map((p) => (
+                        <option key={p} value={p}>
+                          {p === 'All' ? 'All Priorities' : p}
+                        </option>
+                      ))}
+                    </select>
+
+                    <div className="inline-flex rounded-full border border-[#EEDBBF] bg-[#FFF8EE] p-0.5 dark:border-[#35302B] dark:bg-[#1F1D1B]">
+                      {['All', 'Open', 'Resolved'].map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setStatusFilter(s)}
+                          className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                            statusFilter === s
+                              ? 'bg-[#72B0AB] text-[#161616]'
+                              : 'text-neutral-600 hover:text-[#161616] dark:text-neutral-400 dark:hover:text-white'
+                          }`}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {hasActiveFilters && (
@@ -535,294 +622,316 @@ export default function App() {
                         setStatusFilter('All');
                         setSelectedBlock(null);
                       }}
-                      className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                      className="rounded-full bg-[#FFEDD1] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
                     >
                       Clear filters
                     </button>
                   )}
                 </div>
-              </div>
 
-              <div className="overflow-x-auto rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900/70">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-zinc-200 text-xs uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                      <th className="px-4 py-3 font-medium">Issue</th>
-                      <th className="px-4 py-3 font-medium">Department</th>
-                      <th className="px-4 py-3 font-medium">Priority</th>
-                      <th className="px-4 py-3 font-medium">SLA</th>
-                      <th className="px-4 py-3 font-medium text-right">Reports</th>
-                      <th className="px-4 py-3 font-medium text-right">Confirmed</th>
-                      <th className="px-4 py-3 font-medium text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800/80">
-                    {filteredTickets.map((ticket) => {
-                      const isResolved = ticket.status === 'resolved';
-                      const badgeClass =
-                        PRIORITY_BADGE[ticket.priority] || PRIORITY_BADGE.Low;
+                {/* Scannable Live Tickets Table */}
+                <div className="overflow-x-auto rounded-3xl border border-[#EEDBBF] bg-white dark:border-[#35302B] dark:bg-[#262320]">
+                  <table className="w-full border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-[#EEDBBF] text-xs uppercase tracking-wider text-neutral-500 dark:border-[#35302B] dark:text-neutral-400">
+                        <th className="px-5 py-3.5 font-medium">Issue</th>
+                        <th className="px-4 py-3.5 font-medium">Department</th>
+                        <th className="px-4 py-3.5 font-medium">Priority</th>
+                        <th className="px-4 py-3.5 font-medium">SLA</th>
+                        <th className="px-4 py-3.5 font-medium text-right">Reports</th>
+                        <th className="px-4 py-3.5 font-medium text-right">Confirmed</th>
+                        <th className="px-5 py-3.5 font-medium text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
+                      {filteredTickets.map((ticket) => {
+                        const isResolved = ticket.status === 'resolved';
+                        const badgeClass =
+                          PRIORITY_BADGE[ticket.priority] || PRIORITY_BADGE.Low;
 
-                      return (
-                        <tr
-                          key={ticket.id}
-                          onClick={() => setSelectedTicketId(ticket.id)}
-                          className="cursor-pointer transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-                        >
-                          <td className="px-4 py-3">
-                            <div className="font-medium text-zinc-900 dark:text-zinc-100">
-                              {ticket.title}
-                            </div>
-                            <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                              {ticket.id} · {ticket.location}
-                            </div>
-                          </td>
-                          <td className="px-4 py-3 text-xs text-zinc-600 dark:text-zinc-300">
-                            {ticket.department}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`inline-block rounded-lg border px-2 py-0.5 text-xs font-medium ${badgeClass}`}
-                            >
-                              {ticket.priority}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-xs text-zinc-600 tabular-nums dark:text-zinc-300">
-                            {getSlaCountdown(ticket.slaDeadline, ticket.status)}
-                          </td>
-                          <td className="px-4 py-3 text-right text-xs text-zinc-600 tabular-nums dark:text-zinc-300">
-                            {ticket.reportCount || 1}x
-                          </td>
-                          <td className="px-4 py-3 text-right text-xs text-zinc-600 tabular-nums dark:text-zinc-300">
-                            {ticket.verifications || 0}
-                          </td>
-                          <td
-                            className="px-4 py-3 text-right"
-                            onClick={(e) => e.stopPropagation()}
+                        return (
+                          <tr
+                            key={ticket.id}
+                            onClick={() => setSelectedTicketId(ticket.id)}
+                            className="cursor-pointer transition-colors hover:bg-[#FFF8EE]/80 dark:hover:bg-[#1F1D1B]/70"
                           >
-                            <div className="inline-flex items-center justify-end gap-2">
-                              {ticket.photo && (
-                                <button
-                                  type="button"
-                                  onClick={() => setPhotoModalUrl(ticket.photo)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-700"
-                                >
-                                  <ImageIcon className="h-3.5 w-3.5 text-zinc-400" />
-                                  <span>View Photo</span>
-                                </button>
-                              )}
+                            <td className="px-5 py-3.5">
+                              <div className="font-semibold text-[#161616] dark:text-white">
+                                {ticket.title}
+                              </div>
+                              <div className="text-xs text-neutral-500 dark:text-neutral-400">
+                                {ticket.id} · {ticket.location}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-neutral-600 dark:text-neutral-300">
+                              {ticket.department}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <span
+                                className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+                              >
+                                {ticket.priority}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3.5 text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
+                              {getSlaCountdown(ticket.slaDeadline, ticket.status)}
+                            </td>
+                            <td className="px-4 py-3.5 text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
+                              {ticket.reportCount || 1}x
+                            </td>
+                            <td className="px-4 py-3.5 text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
+                              {ticket.verifications || 0}
+                            </td>
+                            <td
+                              className="px-5 py-3.5 text-right"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center justify-end gap-2">
+                                {ticket.photo && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setPhotoModalUrl(ticket.photo)}
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-2.5 py-1 text-xs font-medium text-[#161616] hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                                  >
+                                    <ImageIcon className="h-3.5 w-3.5" />
+                                    <span>Photo</span>
+                                  </button>
+                                )}
 
-                              {!isResolved && role === 'student' && (
-                                <button
-                                  type="button"
-                                  onClick={() => verifyTicket(ticket.id)}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-700"
-                                >
-                                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 dark:text-emerald-400" />
-                                  <span>Confirm Issue</span>
-                                </button>
-                              )}
+                                {!isResolved && role === 'student' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => verifyTicket(ticket.id)}
+                                    className="inline-flex items-center gap-1 rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-3 py-1 text-xs font-semibold text-[#161616] hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-neutral-200"
+                                  >
+                                    <ShieldCheck className="h-3.5 w-3.5 text-[#72B0AB]" />
+                                    <span>Confirm Issue</span>
+                                  </button>
+                                )}
 
-                              {!isResolved && role === 'admin' && (
-                                <button
-                                  type="button"
-                                  onClick={() => resolveTicket(ticket.id)}
-                                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
-                                >
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                  <span>Mark Resolved</span>
-                                </button>
-                              )}
+                                {!isResolved && role === 'admin' && (
+                                  <button
+                                    type="button"
+                                    onClick={() => resolveTicket(ticket.id)}
+                                    className="inline-flex items-center gap-1 rounded-full bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
+                                  >
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    <span>Mark Resolved</span>
+                                  </button>
+                                )}
 
-                              {isResolved && (
-                                <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
-                                  <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Resolved
-                                </span>
-                              )}
-                            </div>
+                                {isResolved && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-[#72B0AB]/20 px-2.5 py-0.5 text-xs font-semibold text-[#4D8B86] dark:text-[#72B0AB]">
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    Resolved
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {filteredTickets.length === 0 && (
+                        <tr>
+                          <td
+                            colSpan={7}
+                            className="px-4 py-10 text-center text-xs text-neutral-500 dark:text-neutral-400"
+                          >
+                            No tickets match your current filters.
                           </td>
                         </tr>
-                      );
-                    })}
-                    {filteredTickets.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={7}
-                          className="px-4 py-8 text-center text-xs text-zinc-500 dark:text-zinc-400"
-                        >
-                          No tickets match your current filters.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Tab 3: Book Resource */}
-        {activeTab === 'bookings' && (
-          <section className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-4">
-              <form
-                onSubmit={handleBookingSubmit}
-                className="space-y-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/70"
-              >
-                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  Book Room / Hall
-                </h2>
-
-                <div>
-                  <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    Room / Hall *
-                  </label>
-                  <select
-                    value={room}
-                    onChange={(e) => setRoom(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-                  >
-                    {(rooms || []).map((r) => (
-                      <option key={r.id} value={r.name}>
-                        {r.name} (Cap: {r.capacity})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      Date *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-sm text-zinc-900 tabular-nums focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      Start *
-                    </label>
-                    <input
-                      type="time"
-                      required
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-sm text-zinc-900 tabular-nums focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      End *
-                    </label>
-                    <input
-                      type="time"
-                      required
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-sm text-zinc-900 tabular-nums focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    Purpose
-                  </label>
-                  <input
-                    type="text"
-                    value={purpose}
-                    onChange={(e) => setPurpose(e.target.value)}
-                    placeholder="e.g., Robotics Sprint or Team Sync"
-                    className="w-full rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-900 placeholder-zinc-400 focus:border-indigo-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder-zinc-600"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
-                >
-                  <Calendar className="h-4 w-4" />
-                  <span>Check & Book Slot</span>
-                </button>
-              </form>
-
-              {bookingFeedback && (
-                <div
-                  className={`rounded-lg border px-4 py-3 text-sm ${
-                    bookingFeedback.success
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-200'
-                      : 'border-red-200 bg-red-50 text-red-900 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200'
-                  }`}
-                >
-                  {bookingFeedback.success ? (
-                    <p className="tabular-nums">
-                      Confirmed: {bookingFeedback.booking.room} ({bookingFeedback.booking.startTime}–
-                      {bookingFeedback.booking.endTime})
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      <p className="font-medium">
-                        Conflict with {bookingFeedback.conflictingBooking?.purpose || 'existing booking'}.
-                      </p>
-                      {bookingFeedback.suggestedSlot && (
-                        <div className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs dark:border-zinc-800 dark:bg-zinc-950">
-                          <span className="tabular-nums text-zinc-600 dark:text-zinc-300">
-                            Next 1-hr slot:{' '}
-                            <strong className="text-zinc-900 dark:text-zinc-100">
-                              {bookingFeedback.suggestedSlot.startTime}–{bookingFeedback.suggestedSlot.endTime}
-                            </strong>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleApplySuggestedSlot(bookingFeedback.suggestedSlot)}
-                            className="rounded-lg bg-indigo-600 px-2.5 py-1 font-medium text-white hover:bg-indigo-500"
-                          >
-                            Apply
-                          </button>
-                        </div>
                       )}
-                    </div>
-                  )}
+                    </tbody>
+                  </table>
                 </div>
-              )}
-            </div>
+              </div>
+            </section>
+          )}
 
-            <div className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900/70">
-              <h3 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                Current Bookings
-              </h3>
-              <div className="divide-y divide-zinc-200 dark:divide-zinc-800/80">
-                {bookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
-                  >
+          {/* Tab 3: Book Resource */}
+          {activeTab === 'bookings' && (
+            <section className="grid gap-6 lg:grid-cols-2">
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleBookingSubmit}
+                  className="space-y-4 rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]"
+                >
+                  <h2 className="text-base font-semibold text-[#161616] dark:text-white">
+                    Book Room / Hall
+                  </h2>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      Room / Hall *
+                    </label>
+                    <select
+                      value={room}
+                      onChange={(e) => setRoom(e.target.value)}
+                      className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                    >
+                      {(rooms || []).map((r) => (
+                        <option key={r.id} value={r.name}>
+                          {r.name} (Cap: {r.capacity})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-3">
                     <div>
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                        {b.room}
-                      </p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        {b.purpose} · {b.bookedBy}
-                      </p>
+                      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        Date *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                      />
                     </div>
-                    <div className="text-right text-xs text-zinc-600 tabular-nums dark:text-zinc-300">
-                      <p>{b.date}</p>
-                      <p className="text-zinc-400">
-                        {b.startTime}–{b.endTime}
-                      </p>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        Start *
+                      </label>
+                      <input
+                        type="time"
+                        required
+                        value={startTime}
+                        onChange={(e) => setStartTime(e.target.value)}
+                        className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        End *
+                      </label>
+                      <input
+                        type="time"
+                        required
+                        value={endTime}
+                        onChange={(e) => setEndTime(e.target.value)}
+                        className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3 py-2 text-sm text-[#161616] tabular-nums focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                      />
                     </div>
                   </div>
-                ))}
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      Purpose
+                    </label>
+                    <input
+                      type="text"
+                      value={purpose}
+                      onChange={(e) => setPurpose(e.target.value)}
+                      placeholder="e.g., Robotics Sprint or Team Sync"
+                      className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
+                  >
+                    <Calendar className="h-4 w-4" />
+                    <span>Check & Book Slot</span>
+                  </button>
+                </form>
+
+                {bookingFeedback && (
+                  <div
+                    className={`rounded-3xl border px-5 py-4 text-sm ${
+                      bookingFeedback.success
+                        ? 'border-[#72B0AB] bg-[#72B0AB]/20 text-[#161616] dark:text-white'
+                        : 'border-red-300 bg-red-50 text-red-900 dark:border-red-900/70 dark:bg-red-950/40 dark:text-red-200'
+                    }`}
+                  >
+                    {bookingFeedback.success ? (
+                      <p className="font-medium tabular-nums">
+                        Confirmed: {bookingFeedback.booking.room} ({bookingFeedback.booking.startTime}–
+                        {bookingFeedback.booking.endTime})
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        <p className="font-medium">
+                          Conflict with {bookingFeedback.conflictingBooking?.purpose || 'existing booking'}.
+                        </p>
+                        {bookingFeedback.suggestedSlot && (
+                          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#EEDBBF] bg-white px-3 py-2 text-xs dark:border-[#35302B] dark:bg-[#1F1D1B]">
+                            <span className="tabular-nums text-neutral-600 dark:text-neutral-300">
+                              Next 1-hr slot:{' '}
+                              <strong className="text-[#161616] dark:text-white">
+                                {bookingFeedback.suggestedSlot.startTime}–{bookingFeedback.suggestedSlot.endTime}
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleApplySuggestedSlot(bookingFeedback.suggestedSlot)}
+                              className="rounded-full bg-[#72B0AB] px-3 py-1 font-semibold text-[#161616]"
+                            >
+                              Apply
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          </section>
-        )}
-      </main>
+
+              <div className="rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]">
+                <h3 className="mb-4 text-base font-semibold text-[#161616] dark:text-white">
+                  Current Bookings
+                </h3>
+                <div className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
+                  {bookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between py-3.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#161616] dark:text-white">
+                          {b.room}
+                        </p>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          {b.purpose} · {b.bookedBy}
+                        </p>
+                      </div>
+                      <div className="text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
+                        <p className="font-medium">{b.date}</p>
+                        <p className="text-neutral-400">
+                          {b.startTime}–{b.endTime}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile Bottom Nav Bar */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-white/10 bg-[#161616] px-2 py-2 text-white md:hidden">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                isActive ? 'bg-white font-semibold text-[#161616]' : 'text-neutral-400'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Ticket Detail Slide-Over Drawer */}
       {selectedTicket && (
@@ -831,19 +940,19 @@ export default function App() {
           onClick={() => setSelectedTicketId(null)}
         >
           <aside
-            className="flex h-full w-full max-w-md flex-col border-l border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+            className="flex h-full w-full max-w-md flex-col border-l border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#1F1D1B]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
+            <div className="flex items-center justify-between border-b border-[#EEDBBF] pb-3 dark:border-[#35302B]">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
+                <span className="text-xs font-semibold text-neutral-500 tabular-nums dark:text-neutral-400">
                   {selectedTicket.id}
                 </span>
                 <span
-                  className={`rounded-lg border px-2 py-0.5 text-xs font-medium ${
+                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                     selectedTicket.status === 'resolved'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/60 dark:text-emerald-400'
-                      : 'border-zinc-200 bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
+                      ? 'bg-[#72B0AB] text-[#161616]'
+                      : 'bg-[#FFEDD1] text-[#161616]'
                   }`}
                 >
                   {selectedTicket.status === 'resolved' ? 'Resolved' : 'Open'}
@@ -853,7 +962,7 @@ export default function App() {
                 type="button"
                 onClick={() => setSelectedTicketId(null)}
                 aria-label="Close ticket drawer"
-                className="rounded-lg border border-zinc-200 p-1 text-zinc-500 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
+                className="rounded-full border border-[#EEDBBF] p-1.5 text-neutral-500 hover:text-[#161616] dark:border-[#35302B] dark:text-neutral-400 dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -861,20 +970,20 @@ export default function App() {
 
             <div className="flex-1 space-y-5 overflow-y-auto py-4">
               <div>
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                <h3 className="text-lg font-semibold text-[#161616] dark:text-white">
                   {selectedTicket.title}
                 </h3>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                   {selectedTicket.location}
                 </p>
               </div>
 
               {selectedTicket.description && (
                 <div>
-                  <p className="mb-1 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <p className="mb-1 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     Description
                   </p>
-                  <p className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
                     {selectedTicket.description}
                   </p>
                 </div>
@@ -882,52 +991,52 @@ export default function App() {
 
               {selectedTicket.photo && (
                 <div>
-                  <p className="mb-1.5 text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     Attached Photo
                   </p>
                   <img
                     src={selectedTicket.photo}
                     alt="Ticket attachment"
                     onClick={() => setPhotoModalUrl(selectedTicket.photo)}
-                    className="max-h-52 w-full cursor-pointer rounded-lg border border-zinc-200 object-cover dark:border-zinc-800"
+                    className="max-h-52 w-full cursor-pointer rounded-2xl border border-[#EEDBBF] object-cover dark:border-[#35302B]"
                   />
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-900/70">
+              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE] p-3.5 text-xs dark:border-[#35302B] dark:bg-[#262320]">
                 <div>
-                  <span className="block text-zinc-500 dark:text-zinc-400">Department</span>
-                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                  <span className="block text-neutral-500 dark:text-neutral-400">Department</span>
+                  <span className="font-semibold text-[#161616] dark:text-white">
                     {selectedTicket.department}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-zinc-500 dark:text-zinc-400">SLA Countdown</span>
-                  <span className="font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
+                  <span className="block text-neutral-500 dark:text-neutral-400">SLA Countdown</span>
+                  <span className="font-semibold text-[#161616] tabular-nums dark:text-white">
                     {getSlaCountdown(selectedTicket.slaDeadline, selectedTicket.status)}
                   </span>
                 </div>
                 <div>
-                  <span className="block text-zinc-500 dark:text-zinc-400">Clustered Reports</span>
-                  <span className="font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
+                  <span className="block text-neutral-500 dark:text-neutral-400">Clustered Reports</span>
+                  <span className="font-semibold text-[#161616] tabular-nums dark:text-white">
                     {selectedTicket.reportCount || 1}x
                   </span>
                 </div>
                 <div>
-                  <span className="block text-zinc-500 dark:text-zinc-400">Confirmations</span>
-                  <span className="font-medium text-zinc-900 tabular-nums dark:text-zinc-100">
+                  <span className="block text-neutral-500 dark:text-neutral-400">Confirmations</span>
+                  <span className="font-semibold text-[#161616] tabular-nums dark:text-white">
                     {selectedTicket.verifications || 0}
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
-                <p className="text-xs uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <div className="rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE] p-3.5 dark:border-[#35302B] dark:bg-[#262320]">
+                <p className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                   Escalation Path
                 </p>
-                <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+                <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
                   If SLA breaches, escalates to{' '}
-                  <strong className="text-zinc-900 dark:text-zinc-100">
+                  <strong className="text-[#161616] dark:text-white">
                     {getEscalationAuthority(selectedTicket)}
                   </strong>
                   .
@@ -936,21 +1045,21 @@ export default function App() {
             </div>
 
             {selectedTicket.status !== 'resolved' && (
-              <div className="border-t border-zinc-200 pt-3 dark:border-zinc-800">
+              <div className="border-t border-[#EEDBBF] pt-3 dark:border-[#35302B]">
                 {role === 'student' ? (
                   <button
                     type="button"
                     onClick={() => verifyTicket(selectedTicket.id)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-4 py-2.5 text-sm font-semibold text-[#161616] hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#262320] dark:text-white"
                   >
-                    <ShieldCheck className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
+                    <ShieldCheck className="h-4 w-4 text-[#72B0AB]" />
                     <span>Confirm Issue</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => resolveTicket(selectedTicket.id)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-500"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] hover:opacity-90"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     <span>Mark Resolved</span>
@@ -969,21 +1078,21 @@ export default function App() {
           onClick={() => setPhotoModalUrl(null)}
         >
           <div
-            className="relative max-w-2xl rounded-lg border border-zinc-800 bg-zinc-900 p-3"
+            className="relative max-w-2xl rounded-3xl border border-[#35302B] bg-[#161616] p-3"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setPhotoModalUrl(null)}
               aria-label="Close photo preview"
-              className="absolute right-2 top-2 rounded-lg border border-zinc-700 bg-zinc-950 p-1.5 text-zinc-300 hover:text-white"
+              className="absolute right-3 top-3 rounded-full border border-[#35302B] bg-[#1F1D1B] p-1.5 text-neutral-300 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>
             <img
               src={photoModalUrl}
               alt="Ticket attachment"
-              className="max-h-[80vh] rounded-md object-contain"
+              className="max-h-[80vh] rounded-2xl object-contain"
             />
           </div>
         </div>

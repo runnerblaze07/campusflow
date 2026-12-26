@@ -3,13 +3,13 @@ import { Building2 } from "lucide-react";
 const STATUS_STYLES = {
   healthy: {
     label: "Healthy",
-    dot: "bg-emerald-500",
-    text: "text-emerald-600 dark:text-emerald-400",
+    dot: "bg-[#72B0AB]",
+    text: "text-[#4D8B86] dark:text-[#72B0AB]",
   },
   warning: {
     label: "Warning",
     dot: "bg-amber-500",
-    text: "text-amber-600 dark:text-amber-400",
+    text: "text-amber-700 dark:text-amber-300",
   },
   critical: {
     label: "Critical",
@@ -24,15 +24,18 @@ export default function CampusHeatmap({
   onSelectBlock,
 }) {
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="rounded-3xl border border-[#EEDBBF] bg-white p-5 dark:border-[#35302B] dark:bg-[#262320]">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Building2 className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-          <h2 className="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FFEDD1] text-[#161616]">
+            <Building2 className="h-4 w-4" />
+          </span>
+          <h2 className="text-base font-semibold tracking-tight text-[#161616] dark:text-white">
             Campus Block Status
           </h2>
         </div>
-        <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+
+        <div className="flex items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
           {Object.entries(STATUS_STYLES).map(([key, style]) => (
             <span key={key} className="inline-flex items-center gap-1.5">
               <span className={`h-2 w-2 rounded-full ${style.dot}`} />
@@ -42,60 +45,35 @@ export default function CampusHeatmap({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {blocks.map((block) => {
-          const status = STATUS_STYLES[block.status] ?? STATUS_STYLES.healthy;
-          const isSelected = selectedBlock === block.name;
+          const style = STATUS_STYLES[block.status] || STATUS_STYLES.healthy;
+          const isSelected =
+            selectedBlock &&
+            (selectedBlock === block.name || selectedBlock?.name === block.name);
 
           return (
             <button
-              key={block.id}
+              key={block.name}
               type="button"
-              onClick={() =>
-                onSelectBlock?.(isSelected ? null : block.name)
-              }
-              aria-pressed={isSelected}
-              className={`flex cursor-pointer flex-col justify-between rounded-lg border p-4 text-left transition-colors focus:outline-none focus:ring-1 focus:ring-indigo-500 ${
+              onClick={() => onSelectBlock?.(block.name)}
+              className={`group flex flex-col justify-between rounded-2xl border p-3 text-left transition-all ${
                 isSelected
-                  ? "border-indigo-500 bg-indigo-50/50 ring-1 ring-indigo-500/40 dark:bg-indigo-950/30"
-                  : "border-zinc-200 bg-white hover:border-indigo-400/60 dark:border-zinc-800 dark:bg-zinc-900/70 dark:hover:border-indigo-500/50 dark:hover:bg-zinc-900"
+                  ? "border-[#72B0AB] bg-[#72B0AB]/15 ring-1 ring-[#72B0AB]"
+                  : "border-[#EEDBBF] bg-[#FFF8EE]/70 hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#1F1D1B] dark:hover:border-[#72B0AB]"
               }`}
             >
-              <div className="flex w-full items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                    {block.name}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    {block.type}
-                  </p>
-                </div>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-medium ${status.text}`}
-                >
-                  <span className={`h-2 w-2 rounded-full ${status.dot}`} />
-                  {status.label}
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold text-[#161616] dark:text-white">
+                  {block.name}
                 </span>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
               </div>
 
-              <div className="mt-4 flex w-full items-center justify-between border-t border-zinc-200/80 pt-3 text-xs dark:border-zinc-800/80">
-                <span className="text-zinc-500 dark:text-zinc-400">
-                  Open:{" "}
-                  <span className="font-medium tabular-nums text-zinc-900 dark:text-zinc-200">
-                    {block.openTickets}
-                  </span>
-                </span>
-                <span className="text-zinc-500 dark:text-zinc-400">
-                  Critical:{" "}
-                  <span
-                    className={`font-medium tabular-nums ${
-                      block.criticalTickets > 0
-                        ? "text-red-600 dark:text-red-400"
-                        : "text-zinc-700 dark:text-zinc-300"
-                    }`}
-                  >
-                    {block.criticalTickets}
-                  </span>
+              <div className="mt-2.5 flex items-center justify-between text-[11px] tabular-nums">
+                <span className={`font-medium ${style.text}`}>{style.label}</span>
+                <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-[#161616] dark:bg-[#262320] dark:text-[#FFEDD1]">
+                  {block.openIssues ?? 0} open
                 </span>
               </div>
             </button>
