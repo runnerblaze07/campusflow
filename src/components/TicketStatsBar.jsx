@@ -59,7 +59,7 @@ export default function TicketStatsBar({ issues = [] }) {
         return (
           <div
             key={stat.label}
-            className="rounded-3xl border border-[#EEDBBF] bg-white p-5 transition-colors dark:border-[#35302B] dark:bg-[#262320]"
+            className="rounded-3xl border border-[#EEDBBF] bg-white p-4 transition-colors dark:border-[#35302B] dark:bg-[#262320]"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
@@ -70,7 +70,7 @@ export default function TicketStatsBar({ issues = [] }) {
               </span>
             </div>
 
-            <div className="mt-4 flex items-end justify-between gap-2">
+            <div className="mt-2.5 flex items-end justify-between gap-2">
               <span className="text-3xl font-semibold tracking-tight text-[#161616] tabular-nums sm:text-4xl dark:text-white">
                 {stat.value}
               </span>

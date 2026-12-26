@@ -372,14 +372,11 @@ export default function App() {
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#FFEDD1] text-xs font-bold text-[#161616]">
-                {currentUser?.name
-                  ?.split(' ')
-                  .map((n) => n[0])
-                  .join('') || 'CF'}
+                {role === 'admin' ? 'CA' : 'SV'}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-[#161616] dark:text-white">
-                  {currentUser?.name || 'Campus User'}
+                  {role === 'admin' ? 'Campus Admin' : 'Student View'}
                 </span>
                 <span className="rounded-full bg-[#72B0AB]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#161616] dark:bg-[#72B0AB] dark:text-[#161616]">
                   {role === 'admin' ? 'Admin' : 'Student'}
@@ -558,6 +555,7 @@ export default function App() {
               <div className="grid gap-6 lg:grid-cols-2">
                 <CampusHeatmap
                   blocks={campusBlocks}
+                  issues={normalizedIssues}
                   selectedBlock={selectedBlock}
                   onSelectBlock={(block) =>
                     setSelectedBlock((prev) => (prev === block ? null : block))

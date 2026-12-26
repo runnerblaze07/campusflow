@@ -20,6 +20,7 @@ const STATUS_STYLES = {
 
 export default function CampusHeatmap({
   blocks = [],
+  issues,
   selectedBlock = null,
   onSelectBlock,
 }) {
@@ -52,6 +53,16 @@ export default function CampusHeatmap({
             selectedBlock &&
             (selectedBlock === block.name || selectedBlock?.name === block.name);
 
+          const liveOpenCount = Array.isArray(issues)
+            ? issues.filter(
+                (i) =>
+                  String(i.status).toLowerCase() !== "resolved" &&
+                  String(i.location || "")
+                    .toLowerCase()
+                    .includes(String(block.name || "").toLowerCase())
+              ).length
+            : block.openTickets ?? block.openIssues ?? 0;
+
           return (
             <button
               key={block.name}
@@ -73,7 +84,7 @@ export default function CampusHeatmap({
               <div className="mt-2.5 flex items-center justify-between text-[11px] tabular-nums">
                 <span className={`font-medium ${style.text}`}>{style.label}</span>
                 <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-[#161616] dark:bg-[#262320] dark:text-[#FFEDD1]">
-                  {block.openIssues ?? 0} open
+                  {liveOpenCount} open
                 </span>
               </div>
             </button>
