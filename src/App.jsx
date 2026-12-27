@@ -755,11 +755,14 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="workspace-crystal-bg relative min-w-0 flex-1 pb-20 md:rounded-l-[28px] md:pb-8">
-        <div className="crystal-ambient" aria-hidden="true" />
-        <div className="crystal-ribs" aria-hidden="true" />
-        <div className="paper-grain pointer-events-none fixed inset-0 z-10 opacity-[0.025]" />
-        <div className="relative z-20 mx-auto max-w-6xl px-4 py-6 sm:px-8">
+      <div className="relative h-screen min-w-0 flex-1 overflow-hidden md:rounded-l-[28px]">
+        <div className="workspace-crystal-bg pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+          <div className="crystal-ambient" />
+          <div className="crystal-ribs" />
+        </div>
+        <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
+        <main className="relative z-10 h-full overflow-y-auto pb-20 md:pb-8">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -2015,7 +2018,8 @@ export default function App() {
               </div>
             </section>
           )}
-        </div>
+          </div>
+        </main>
       </div>
 
       {/* Mobile Bottom Nav Bar */}

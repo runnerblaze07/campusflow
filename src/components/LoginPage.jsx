@@ -56,8 +56,9 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
   };
 
   return (
-    <div className="fluted-glass-hero relative min-h-screen text-[#2E2925] antialiased dark:text-[#F5ECE2]">
-      <div className="paper-grain pointer-events-none fixed inset-0 z-10 opacity-[0.025]" />
+    <div className="relative min-h-screen text-[#2E2925] antialiased dark:text-[#F5ECE2]">
+      <div className="fluted-glass-hero fixed inset-0 z-0 pointer-events-none" aria-hidden="true" />
+      <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
 
       {/* Top Bar */}
       <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">

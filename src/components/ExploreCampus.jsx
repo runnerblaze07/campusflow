@@ -43,7 +43,9 @@ export default function ExploreCampus({
   const publicEvents = useMemo(
     () =>
       bookings.filter(
-        (b) => b.approvalStatus === 'Approved' && Boolean(b.isPublicEvent)
+        (b) =>
+          (b.approvalStatus ?? b.approval_status) === 'Approved' &&
+          Boolean(b.isPublicEvent ?? b.is_public_event)
       ),
     [bookings]
   );
@@ -68,8 +70,9 @@ export default function ExploreCampus({
   };
 
   return (
-    <div className="fluted-glass-hero relative min-h-screen text-[#2E2925] antialiased dark:text-[#F5ECE2]">
-      <div className="paper-grain pointer-events-none fixed inset-0 z-10 opacity-[0.025]" />
+    <div className="relative min-h-screen text-[#2E2925] antialiased dark:text-[#F5ECE2]">
+      <div className="fluted-glass-hero fixed inset-0 z-0 pointer-events-none" aria-hidden="true" />
+      <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
 
       {/* Clean Editorial Top Bar (No Internal Sidebar) */}
       <header className="relative z-20 mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
@@ -284,10 +287,11 @@ export default function ExploreCampus({
 
                 <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs dark:border-white/[0.07]">
                   <span className="font-mono-tech text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
-                    {club.memberCount} members · Est. {club.foundedYear}
+                    {club.memberCount ?? club.member_count ?? 0} members · Est.{' '}
+                    {club.foundedYear ?? club.founded_year ?? 2020}
                   </span>
                   <a
-                    href={club.instagramUrl || 'https://instagram.com'}
+                    href={club.instagramUrl || club.instagram_url || 'https://instagram.com'}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 rounded-full border border-black/[0.08] px-2.5 py-1 text-[11px] font-medium hover:border-[#72B0AB] dark:border-white/[0.1]"

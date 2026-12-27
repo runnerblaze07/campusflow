@@ -130,14 +130,23 @@ function mapDbBooking(row) {
     purpose: row.purpose || 'Scheduled Session',
     bookedBy: row.booked_by || row.bookedBy || 'Campus User',
     branch: row.branch || 'Student Affairs',
-    approvalStatus: row.approval_status ?? row.status ?? row.approvalStatus ?? 'Pending',
+    approvalStatus: row.approval_status ?? row.approvalStatus ?? row.status ?? 'Pending',
     facultyEmail: row.faculty_email || row.facultyEmail || 'faculty@campus.edu',
     approvalToken: row.approval_token || row.approvalToken || '',
     facultyRemark: row.faculty_remark || row.facultyRemark || '',
     decidedAt: row.decided_at || row.decidedAt || null,
-    isPublicEvent: row.is_public_event ?? row.isPublicEvent ?? false,
+    isPublicEvent: Boolean(row.is_public_event ?? row.isPublicEvent ?? false),
     eventSummary: row.event_summary ?? row.eventSummary ?? '',
     rsvpCount: row.rsvp_count ?? row.rsvpCount ?? 0,
+  };
+}
+
+function mapDbClub(row) {
+  return {
+    ...row,
+    memberCount: row.member_count ?? row.memberCount ?? 0,
+    foundedYear: row.founded_year ?? row.foundedYear ?? 2020,
+    instagramUrl: row.instagram_url ?? row.instagramUrl ?? '',
   };
 }
 
@@ -219,7 +228,7 @@ export function AppProvider({ children }) {
               : prev.bookings,
           clubs:
             !clubErr && Array.isArray(clubRows) && clubRows.length > 0
-              ? clubRows
+              ? clubRows.map(mapDbClub)
               : prev.clubs,
         }));
       } catch (err) {
