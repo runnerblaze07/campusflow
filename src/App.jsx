@@ -24,6 +24,11 @@ import TicketStatsBar from './components/TicketStatsBar';
 import CampusHeatmap from './components/CampusHeatmap';
 import DepartmentChart from './components/DepartmentChart';
 import LoginPage from './components/LoginPage';
+import Select from './components/ui/Select';
+import TicketDrawer from './components/TicketDrawer';
+import CommandPalette from './components/CommandPalette';
+import ToastContainer from './components/ui/Toast';
+import { classifyAndRoute } from './lib/automation';
 
 const THEME_KEY = 'campusflow_theme';
 
@@ -118,9 +123,34 @@ export default function App() {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [description, setDescription] = useState('');
+  const [issueCategory, setIssueCategory] = useState('Auto-detect');
+  const [customIssueType, setCustomIssueType] = useState('');
   const [photo, setPhoto] = useState(null);
   const [ticketBanner, setTicketBanner] = useState(null);
   const [photoModalUrl, setPhotoModalUrl] = useState(null);
+
+  // Command Palette & Toasts
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [toasts, setToasts] = useState([]);
+
+  const addToast = (message) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev, { id, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Live Tickets search & filter state
   const [searchQuery, setSearchQuery] = useState('');
@@ -276,19 +306,42 @@ export default function App() {
     e.target.value = '';
   };
 
+  const autoRoutePreview = useMemo(() => {
+    if (issueCategory === 'Other / Unlisted') return 'General Helpdesk';
+    if (issueCategory !== 'Auto-detect') return issueCategory;
+    return classifyAndRoute(title, description, location).department;
+  }, [issueCategory, title, description, location]);
+
   const handleReportSubmit = (e) => {
     e.preventDefault();
     if (!title.trim() || !location.trim()) return;
+    const resolvedDept =
+      issueCategory === 'Other / Unlisted'
+        ? 'General Helpdesk'
+        : issueCategory !== 'Auto-detect'
+        ? issueCategory
+        : undefined;
     const result = submitTicket({
-      title: title.trim(),
+      title:
+        issueCategory === 'Other / Unlisted' && customIssueType.trim()
+          ? `${customIssueType.trim()}: ${title.trim()}`
+          : title.trim(),
       location: location.trim(),
       description: description.trim(),
+      department: resolvedDept,
       photo,
     });
     setTicketBanner(result);
+    addToast(
+      result?.isDuplicate
+        ? `Duplicate clustered (${result.ticket.reportCount}x reports)`
+        : `Ticket ${result?.ticket?.id || ''} submitted`
+    );
     setTitle('');
     setLocation('');
     setDescription('');
+    setIssueCategory('Auto-detect');
+    setCustomIssueType('');
     setPhoto(null);
   };
 
@@ -527,19 +580,19 @@ export default function App() {
             </div>
 
             <div className="flex flex-1 items-center justify-end gap-2.5 sm:flex-initial">
-              <div className="relative w-full max-w-xs sm:w-64">
-                <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-neutral-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    if (activeTab !== 'tickets') setActiveTab('tickets');
-                  }}
-                  placeholder="Search tickets..."
-                  className="w-full rounded-full border border-[#E6D8C5] bg-[#FFFCF8] py-2 pl-9 pr-4 text-xs text-[#2E2925] placeholder-[#73685E] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#3F352F] dark:text-[#F5ECE2] dark:placeholder-[#C2B2A5]"
-                />
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsPaletteOpen(true)}
+                className="inline-flex w-full max-w-xs items-center justify-between gap-3 rounded-full border border-black/[0.07] bg-[#FFFCF8] px-3.5 py-2 text-xs text-[#73685E] transition-colors hover:border-[#72B0AB] sm:w-64 dark:border-white/[0.08] dark:bg-[#3F352F] dark:text-[#C2B2A5]"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Search className="h-3.5 w-3.5" />
+                  <span>Search...</span>
+                </span>
+                <kbd className="rounded border border-black/[0.07] px-1.5 py-0.5 text-[10px] font-medium dark:border-white/[0.08]">
+                  Ctrl K
+                </kbd>
+              </button>
 
               <button
                 type="button"
@@ -596,8 +649,53 @@ export default function App() {
 
               <form
                 onSubmit={handleReportSubmit}
-                className="space-y-4 rounded-3xl border border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#262320]"
+                className="space-y-4 rounded-3xl border border-black/[0.07] bg-[#FFFCF8] p-6 dark:border-white/[0.08] dark:bg-[#3F352F]"
               >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#73685E] dark:text-[#C2B2A5]">
+                    Issue Details
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#72B0AB]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#3F7A75] dark:text-[#72B0AB]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#72B0AB]" />
+                    Auto-routed: {autoRoutePreview}
+                  </span>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    Issue Category
+                  </label>
+                  <Select
+                    wrapperClassName="w-full"
+                    value={issueCategory}
+                    onChange={(e) => setIssueCategory(e.target.value)}
+                    className="w-full rounded-2xl border border-black/[0.07] bg-[#F6EDE0]/50 text-sm text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-white/[0.08] dark:bg-[#352C27] dark:text-[#F5ECE2]"
+                  >
+                    <option value="Auto-detect">Auto-detect from description</option>
+                    {(departments || []).map((dept) => (
+                      <option key={dept} value={dept}>
+                        {dept}
+                      </option>
+                    ))}
+                    <option value="Other / Unlisted">Other / Unlisted</option>
+                  </Select>
+                </div>
+
+                {issueCategory === 'Other / Unlisted' && (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      Custom Issue Type *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={customIssueType}
+                      onChange={(e) => setCustomIssueType(e.target.value)}
+                      placeholder="e.g., Lost & Found or ID Card Desk"
+                      className="w-full rounded-2xl border border-black/[0.07] bg-[#F6EDE0]/50 px-3.5 py-2.5 text-sm text-[#2E2925] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-white/[0.08] dark:bg-[#352C27] dark:text-[#F5ECE2] dark:placeholder-neutral-500"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                     Title *
@@ -702,29 +800,29 @@ export default function App() {
                 {/* Pill Filter Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6D8C5] bg-[#FFFCF8] p-3 dark:border-[#52463F] dark:bg-[#3F352F]">
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <Select
                       value={deptFilter}
                       onChange={(e) => setDeptFilter(e.target.value)}
-                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1.5 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
                       {departmentOptions.map((dept) => (
                         <option key={dept} value={dept}>
                           {dept === 'All' ? 'All Departments' : dept}
                         </option>
                       ))}
-                    </select>
+                    </Select>
 
-                    <select
+                    <Select
                       value={priorityFilter}
                       onChange={(e) => setPriorityFilter(e.target.value)}
-                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1.5 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
                       {['All', 'Critical', 'High', 'Medium', 'Low'].map((p) => (
                         <option key={p} value={p}>
                           {p === 'All' ? 'All Priorities' : p}
                         </option>
                       ))}
-                    </select>
+                    </Select>
 
                     <div className="inline-flex rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 p-0.5 dark:border-[#52463F] dark:bg-[#352C27]">
                       {['All', 'Open', 'Resolved'].map((s) => (
@@ -811,8 +909,19 @@ export default function App() {
                             </td>
                             <td className="px-4 py-3.5">
                               <span
-                                className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeClass}`}
                               >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    ticket.priority === 'Critical'
+                                      ? 'bg-[#B95248] dark:bg-[#E07A70]'
+                                      : ticket.priority === 'High'
+                                      ? 'bg-[#C99B4E]'
+                                      : ticket.priority === 'Medium'
+                                      ? 'bg-[#72B0AB]'
+                                      : 'bg-[#73685E] dark:bg-[#C2B2A5]'
+                                  }`}
+                                />
                                 {ticket.priority}
                               </span>
                             </td>
@@ -868,8 +977,11 @@ export default function App() {
                                 {!isResolved && role !== 'faculty_admin' && (
                                   <button
                                     type="button"
-                                    onClick={() => verifyTicket(ticket.id)}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
+                                    onClick={() => {
+                                      verifyTicket(ticket.id);
+                                      addToast(`Confirmed issue ${ticket.id}`);
+                                    }}
+                                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
                                   >
                                     <ShieldCheck className="h-3.5 w-3.5" />
                                     <span>Confirm Issue</span>
@@ -879,7 +991,10 @@ export default function App() {
                                 {!isResolved && role === 'faculty_admin' && (
                                   <button
                                     type="button"
-                                    onClick={() => resolveTicket(ticket.id)}
+                                    onClick={() => {
+                                      resolveTicket(ticket.id);
+                                      addToast(`Resolved ticket ${ticket.id}`);
+                                    }}
                                     className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-[#72B0AB]/50 px-2.5 py-1 text-xs font-medium text-[#3F7A75] transition-colors hover:bg-[#72B0AB]/15 dark:text-[#72B0AB]"
                                   >
                                     <CheckCircle2 className="h-3.5 w-3.5" />
@@ -900,11 +1015,29 @@ export default function App() {
                       })}
                       {filteredTickets.length === 0 && (
                         <tr>
-                          <td
-                            colSpan={7}
-                            className="px-4 py-10 text-center text-xs text-neutral-500 dark:text-neutral-400"
-                          >
-                            No tickets match your current filters.
+                          <td colSpan={7} className="px-4 py-12 text-center">
+                            <div className="mx-auto flex max-w-xs flex-col items-center gap-2">
+                              <ListChecks className="h-6 w-6 text-[#73685E]/60 dark:text-[#C2B2A5]/60" />
+                              <p className="text-xs text-[#73685E] dark:text-[#C2B2A5]">
+                                No tickets match your current filters.
+                              </p>
+                              {hasActiveFilters && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSearchQuery('');
+                                    setDeptFilter('All');
+                                    setPriorityFilter('All');
+                                    setStatusFilter('All');
+                                    setSelectedBlock(null);
+                                    setCriticalOnly(false);
+                                  }}
+                                  className="mt-1 rounded-lg border border-black/[0.07] bg-[#F6EDE0]/60 px-3 py-1 text-xs font-medium text-[#2E2925] hover:border-[#72B0AB] dark:border-white/[0.08] dark:bg-[#352C27] dark:text-[#F5ECE2]"
+                                >
+                                  Reset filters
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       )}
@@ -1035,17 +1168,18 @@ export default function App() {
                           <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                             Club / Society *
                           </label>
-                          <select
+                          <Select
+                            wrapperClassName="w-full"
                             value={clubName}
                             onChange={(e) => setClubName(e.target.value)}
-                            className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                            className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
                           >
                             {(studentClubs || []).map((club) => (
                               <option key={club} value={club}>
                                 {club}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </div>
                       )}
 
@@ -1053,17 +1187,18 @@ export default function App() {
                         <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                           Room / Hall *
                         </label>
-                        <select
+                        <Select
+                          wrapperClassName="w-full"
                           value={room}
                           onChange={(e) => setRoom(e.target.value)}
-                          className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
+                          className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 text-sm text-[#161616] focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white"
                         >
                           {(rooms || []).map((r) => (
                             <option key={r.id} value={r.name}>
                               {r.name} (Cap: {r.capacity})
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="grid grid-cols-3 gap-3">
@@ -1235,10 +1370,10 @@ export default function App() {
                     <label className="text-xs font-medium text-[#73685E] dark:text-[#C2B2A5]">
                       Assigned Branch:
                     </label>
-                    <select
+                    <Select
                       value={adminBranch}
                       onChange={(e) => setAdminBranch(e.target.value)}
-                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 px-3 py-1.5 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
+                      className="rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 text-xs font-medium text-[#2E2925] focus:border-[#72B0AB] focus:outline-none dark:border-[#52463F] dark:bg-[#352C27] dark:text-[#F5ECE2]"
                     >
                       {[
                         'All Branches',
@@ -1252,7 +1387,7 @@ export default function App() {
                           {branch}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 
@@ -1309,14 +1444,20 @@ export default function App() {
                                   <div className="inline-flex items-center gap-2">
                                     <button
                                       type="button"
-                                      onClick={() => updateBookingStatus(b.id, 'Approved')}
+                                      onClick={() => {
+                                        updateBookingStatus(b.id, 'Approved');
+                                        addToast(`Approved booking for ${b.room}`);
+                                      }}
                                       className="rounded-lg bg-[#72B0AB] px-3 py-1 text-xs font-semibold text-[#161616] hover:opacity-90"
                                     >
                                       Approve
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => updateBookingStatus(b.id, 'Rejected')}
+                                      onClick={() => {
+                                        updateBookingStatus(b.id, 'Rejected');
+                                        addToast(`Rejected booking for ${b.room}`);
+                                      }}
                                       className="rounded-lg border border-red-300/70 bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-800 hover:bg-red-500/20 dark:border-red-800/50 dark:text-red-300"
                                     >
                                       Reject
@@ -1405,142 +1546,40 @@ export default function App() {
       </nav>
 
       {/* Ticket Detail Slide-Over Drawer */}
-      {selectedTicket && (
-        <div
-          className="fixed inset-0 z-40 flex justify-end bg-black/50"
-          onClick={() => setSelectedTicketId(null)}
-        >
-          <aside
-            className="flex h-full w-full max-w-md flex-col border-l border-[#EEDBBF] bg-white p-6 dark:border-[#35302B] dark:bg-[#1F1D1B]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#EEDBBF] pb-3 dark:border-[#35302B]">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-neutral-500 tabular-nums dark:text-neutral-400">
-                  {selectedTicket.id}
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    selectedTicket.status === 'resolved'
-                      ? 'bg-[#72B0AB] text-[#161616]'
-                      : 'bg-[#FFEDD1] text-[#161616]'
-                  }`}
-                >
-                  {selectedTicket.status === 'resolved' ? 'Resolved' : 'Open'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedTicketId(null)}
-                aria-label="Close ticket drawer"
-                className="rounded-full border border-[#EEDBBF] p-1.5 text-neutral-500 hover:text-[#161616] dark:border-[#35302B] dark:text-neutral-400 dark:hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <TicketDrawer
+        ticket={selectedTicket}
+        role={role}
+        getSlaCountdown={getSlaCountdown}
+        getEscalationAuthority={getEscalationAuthority}
+        onClose={() => setSelectedTicketId(null)}
+        onVerify={(id) => {
+          verifyTicket(id);
+          addToast(`Confirmed issue ${id}`);
+        }}
+        onResolve={(id) => {
+          resolveTicket(id);
+          addToast(`Resolved ticket ${id}`);
+        }}
+        onOpenPhoto={(url) => setPhotoModalUrl(url)}
+      />
 
-            <div className="flex-1 space-y-5 overflow-y-auto py-4">
-              <div>
-                <h3 className="text-lg font-semibold text-[#161616] dark:text-white">
-                  {selectedTicket.title}
-                </h3>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  {selectedTicket.location}
-                </p>
-              </div>
+      {/* Command Palette (Ctrl + K) */}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+        tickets={tickets}
+        role={role}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onSelectTab={(tab) => setActiveTab(tab)}
+        onSelectTicket={(id) => setSelectedTicketId(id)}
+      />
 
-              {selectedTicket.description && (
-                <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                    Description
-                  </p>
-                  <p className="text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
-                    {selectedTicket.description}
-                  </p>
-                </div>
-              )}
-
-              {selectedTicket.photo && (
-                <div>
-                  <p className="mb-1.5 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                    Attached Photo
-                  </p>
-                  <img
-                    src={selectedTicket.photo}
-                    alt="Ticket attachment"
-                    onClick={() => setPhotoModalUrl(selectedTicket.photo)}
-                    className="max-h-52 w-full cursor-pointer rounded-2xl border border-[#EEDBBF] object-cover dark:border-[#35302B]"
-                  />
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE] p-3.5 text-xs dark:border-[#35302B] dark:bg-[#262320]">
-                <div>
-                  <span className="block text-neutral-500 dark:text-neutral-400">Department</span>
-                  <span className="font-semibold text-[#161616] dark:text-white">
-                    {selectedTicket.department}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-neutral-500 dark:text-neutral-400">SLA Countdown</span>
-                  <span className="font-semibold text-[#161616] tabular-nums dark:text-white">
-                    {getSlaCountdown(selectedTicket.slaDeadline, selectedTicket.status)}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-neutral-500 dark:text-neutral-400">Clustered Reports</span>
-                  <span className="font-semibold text-[#161616] tabular-nums dark:text-white">
-                    {selectedTicket.reportCount || 1}x
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-neutral-500 dark:text-neutral-400">Confirmations</span>
-                  <span className="font-semibold text-[#161616] tabular-nums dark:text-white">
-                    {selectedTicket.verifications || 0}
-                  </span>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE] p-3.5 dark:border-[#35302B] dark:bg-[#262320]">
-                <p className="text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                  Escalation Path
-                </p>
-                <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
-                  If SLA breaches, escalates to{' '}
-                  <strong className="text-[#161616] dark:text-white">
-                    {getEscalationAuthority(selectedTicket)}
-                  </strong>
-                  .
-                </p>
-              </div>
-            </div>
-
-            {selectedTicket.status !== 'resolved' && (
-              <div className="border-t border-[#EEDBBF] pt-3 dark:border-[#35302B]">
-                {role !== 'faculty_admin' ? (
-                  <button
-                    type="button"
-                    onClick={() => verifyTicket(selectedTicket.id)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-[#EEDBBF] bg-[#FFF8EE] px-4 py-2.5 text-sm font-semibold text-[#161616] hover:border-[#72B0AB] dark:border-[#35302B] dark:bg-[#262320] dark:text-white"
-                  >
-                    <ShieldCheck className="h-4 w-4 text-[#72B0AB]" />
-                    <span>Confirm Issue</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => resolveTicket(selectedTicket.id)}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] hover:opacity-90"
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Mark Resolved</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </aside>
-        </div>
-      )}
+      {/* Toast Notifications */}
+      <ToastContainer
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
 
       {/* Photo Lightbox Modal */}
       {photoModalUrl && (
