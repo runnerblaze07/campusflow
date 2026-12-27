@@ -56,7 +56,7 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
   };
 
   return (
-    <div className="relative min-h-screen text-[#2E2925] antialiased dark:text-[#F5ECE2]">
+    <div className="relative isolate min-h-screen bg-[#F6EDE0] text-[#2E2925] antialiased dark:bg-[#1E1916] dark:text-[#F5ECE2]">
       <div className="fluted-glass-hero fixed inset-0 z-0 pointer-events-none" aria-hidden="true" />
       <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
 

@@ -49,11 +49,9 @@
 
 .crystal-ambient {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  inset: -15%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   background-image:
     radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.34) 0%, transparent 48%),
     radial-gradient(circle at 86% 84%, rgba(200, 162, 107, 0.24) 0%, transparent 50%);
@@ -73,7 +71,7 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
   background-image: repeating-linear-gradient(
     90deg,
     rgba(255, 252, 248, 0.26) 0px,

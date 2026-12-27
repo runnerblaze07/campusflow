@@ -755,10 +755,13 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="relative h-screen min-w-0 flex-1 overflow-hidden md:rounded-l-[28px]">
-        <div className="workspace-crystal-bg pointer-events-none absolute inset-0 z-0" aria-hidden="true">
-          <div className="crystal-ambient" />
-          <div className="crystal-ribs" />
+      <div className="relative isolate h-screen min-w-0 flex-1 overflow-hidden bg-[#F6EDE0] dark:bg-[#1E1916] md:rounded-l-[24px]">
+        <div
+          className="workspace-crystal-bg pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          aria-hidden="true"
+        >
+          <div className="crystal-ambient absolute -inset-[15%]" />
+          <div className="crystal-ribs absolute inset-0" />
         </div>
         <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
         <main className="relative z-10 h-full overflow-y-auto pb-20 md:pb-8">
@@ -1137,7 +1140,7 @@ export default function App() {
                     })}
                   </div>
                 ) : (
-                <div className="overflow-x-auto rounded-3xl border border-[#261F1B]/[0.08] bg-[#FCF9F4]/86 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#2B231F]/84">
+                <div className="w-full overflow-x-auto rounded-3xl border border-[#261F1B]/[0.08] bg-[#FCF9F4]/86 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#2B231F]/84">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-black/[0.07] text-xs uppercase tracking-wider text-[#73685E] dark:border-white/[0.08] dark:text-[#C2B2A5]">
