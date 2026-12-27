@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -21,14 +21,15 @@ import {
 import { useApp } from './context/AppContext';
 import { generateCampusReport } from './utils/reportGenerator';
 import TicketStatsBar from './components/TicketStatsBar';
-import CampusHeatmap from './components/CampusHeatmap';
 import DepartmentChart from './components/DepartmentChart';
 import LoginPage from './components/LoginPage';
 import Select from './components/ui/Select';
 import TicketDrawer from './components/TicketDrawer';
-import CommandPalette from './components/CommandPalette';
 import ToastContainer from './components/ui/Toast';
 import { classifyAndRoute } from './lib/automation';
+
+const CampusHeatmap = lazy(() => import('./components/CampusHeatmap'));
+const CommandPalette = lazy(() => import('./components/CommandPalette'));
 
 const THEME_KEY = 'campusflow_theme';
 
@@ -81,6 +82,7 @@ function compressImage(file, maxWidth = 800, quality = 0.7) {
 export default function App() {
   const {
     isAuthenticated,
+    hasRealSession,
     role,
     tickets,
     bookings,
@@ -159,6 +161,7 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('All');
   const [selectedBlock, setSelectedBlock] = useState(null);
   const [criticalOnly, setCriticalOnly] = useState(false);
+  const [ticketView, setTicketView] = useState('table');
   const [selectedTicketId, setSelectedTicketId] = useState(null);
 
   // Analytics view state
@@ -458,7 +461,7 @@ export default function App() {
                   onClick={() => setActiveTab(item.id)}
                   className={`flex w-full items-center justify-between rounded-full px-3 py-2.5 text-sm transition-colors ${
                     isActive
-                      ? 'bg-white font-semibold text-[#161616]'
+                      ? 'border border-[#72B0AB]/30 bg-[#72B0AB]/18 font-semibold text-[#72B0AB]'
                       : 'text-neutral-400 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -481,34 +484,36 @@ export default function App() {
 
         {/* Bottom Utility Card */}
         <div className="space-y-2 rounded-2xl bg-[#22201E] p-2">
-          <div className="space-y-1">
-            {[
-              { id: 'student', label: 'Student' },
-              { id: 'club_admin', label: 'Club Admin' },
-              { id: 'faculty_admin', label: 'Faculty Admin' },
-            ].map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setRole(r.id)}
-                title={`Switch to ${r.label}`}
-                className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  role === r.id
-                    ? 'bg-[#FFEDD1] font-semibold text-[#161616]'
-                    : 'text-neutral-300 hover:bg-white/10'
-                }`}
-              >
-                <UserCog
-                  className={`h-4 w-4 shrink-0 ${
-                    role === r.id ? 'text-[#161616]' : 'text-[#72B0AB]'
+          {!hasRealSession && (
+            <div className="space-y-1">
+              {[
+                { id: 'student', label: 'Student' },
+                { id: 'club_admin', label: 'Club Admin' },
+                { id: 'faculty_admin', label: 'Faculty Admin' },
+              ].map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => setRole(r.id)}
+                  title={`Switch to ${r.label}`}
+                  className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    role === r.id
+                      ? 'bg-[#FFEDD1] font-semibold text-[#161616]'
+                      : 'text-neutral-300 hover:bg-white/10'
                   }`}
-                />
-                <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
-                  {r.label}
-                </span>
-              </button>
-            ))}
-          </div>
+                >
+                  <UserCog
+                    className={`h-4 w-4 shrink-0 ${
+                      role === r.id ? 'text-[#161616]' : 'text-[#72B0AB]'
+                    }`}
+                  />
+                  <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+                    {r.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"
@@ -553,7 +558,8 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="min-w-0 flex-1 bg-[#F6EDE0] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#352C27]">
+      <div className="relative min-w-0 flex-1 bg-[#F6EDE0] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#231D1A]">
+        <div className="paper-grain pointer-events-none fixed inset-0 z-10 opacity-[0.025]" />
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -607,10 +613,10 @@ export default function App() {
 
           {/* Page Heading */}
           <div className="mb-6">
-            <h1 className="text-3xl font-semibold tracking-tight text-[#161616] dark:text-white">
+            <h1 className="font-serif-display text-3xl tracking-tight text-[#2E2925] sm:text-4xl dark:text-[#F5ECE2]">
               {pageMeta.title}
             </h1>
-            <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            <p className="mt-1 text-sm text-[#73685E] dark:text-[#C2B2A5]">
               {pageMeta.subtitle}
             </p>
           </div>
@@ -840,6 +846,26 @@ export default function App() {
                         </button>
                       ))}
                     </div>
+
+                    <div className="inline-flex rounded-lg border border-[#E6D8C5] bg-[#F6EDE0]/60 p-0.5 dark:border-[#52463F] dark:bg-[#352C27]">
+                      {[
+                        { id: 'table', label: 'Table' },
+                        { id: 'cards', label: 'Cards' },
+                      ].map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => setTicketView(v.id)}
+                          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                            ticketView === v.id
+                              ? 'bg-[#FFFCF8] text-[#2E2925] shadow-xs dark:bg-[#231D1A] dark:text-[#F5ECE2]'
+                              : 'text-[#73685E] hover:text-[#2E2925] dark:text-[#C2B2A5] dark:hover:text-[#F5ECE2]'
+                          }`}
+                        >
+                          {v.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   {hasActiveFilters && (
@@ -860,17 +886,61 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Scannable Live Tickets Table */}
-                <div className="overflow-x-auto rounded-3xl border border-[#E6D8C5] bg-[#FFFCF8] dark:border-[#52463F] dark:bg-[#3F352F]">
+                {/* Scannable Live Tickets Table or Cards */}
+                {ticketView === 'cards' ? (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {filteredTickets.map((ticket) => {
+                      const isResolved = ticket.status === 'resolved';
+                      const slaText = getSlaCountdown(ticket.slaDeadline, ticket.status);
+                      const isBreached = slaText === 'Breached';
+                      return (
+                        <div
+                          key={ticket.id}
+                          onClick={() => setSelectedTicketId(ticket.id)}
+                          className="cursor-pointer rounded-2xl border border-black/[0.07] bg-[#FFFCF8] p-4 transition-colors duration-150 hover:border-[#72B0AB] dark:border-white/[0.08] dark:bg-[#2F2723]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono-tech text-[11px] text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+                              {ticket.id}
+                            </span>
+                            <span
+                              className={`font-mono-tech text-[11px] tabular-nums ${
+                                isBreached
+                                  ? 'font-medium text-[#B95248] dark:text-[#E07A70]'
+                                  : 'text-[#73685E] dark:text-[#C2B2A5]'
+                              }`}
+                            >
+                              {slaText}
+                            </span>
+                          </div>
+                          <h3 className="mt-2 line-clamp-2 text-sm font-semibold text-[#2E2925] dark:text-[#F5ECE2]">
+                            {ticket.title}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#73685E] dark:text-[#C2B2A5]">
+                            {ticket.location} · {ticket.department}
+                          </p>
+                          <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-2.5 text-xs dark:border-white/[0.07]">
+                            <span className="font-mono-tech text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+                              {ticket.reportCount || 1}x · {ticket.verifications || 0}✓
+                            </span>
+                            <span className="font-medium text-[#3F7A75] dark:text-[#72B0AB]">
+                              {isResolved ? 'Resolved' : ticket.priority}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                <div className="overflow-x-auto rounded-3xl border border-black/[0.07] bg-[#FFFCF8] dark:border-white/[0.08] dark:bg-[#2F2723]">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#E6D8C5] text-xs uppercase tracking-wider text-[#73685E] dark:border-[#52463F] dark:text-[#C2B2A5]">
-                        <th className="px-5 py-3.5 font-medium">Issue</th>
+                      <tr className="border-b border-black/[0.07] text-xs uppercase tracking-wider text-[#73685E] dark:border-white/[0.08] dark:text-[#C2B2A5]">
+                        <th className="min-w-[260px] px-5 py-3.5 font-medium">Issue</th>
                         <th className="px-4 py-3.5 font-medium">Department</th>
                         <th className="px-4 py-3.5 font-medium">Priority</th>
                         <th className="px-4 py-3.5 font-medium">SLA</th>
-                        <th className="px-4 py-3.5 font-medium text-right">Reports</th>
-                        <th className="px-4 py-3.5 font-medium text-right">Confirmed</th>
+                        <th className="px-4 py-3.5 font-medium text-right">Signal</th>
                         <th className="px-5 py-3.5 font-medium text-right">Action</th>
                       </tr>
                     </thead>
@@ -952,11 +1022,8 @@ export default function App() {
                                 );
                               })()}
                             </td>
-                            <td className="px-4 py-3.5 text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
-                              {ticket.reportCount || 1}x
-                            </td>
-                            <td className="px-4 py-3.5 text-right text-xs text-neutral-600 tabular-nums dark:text-neutral-300">
-                              {ticket.verifications || 0}
+                            <td className="px-4 py-3.5 text-right font-mono-tech text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+                              {ticket.reportCount || 1}x · {ticket.verifications || 0}✓
                             </td>
                             <td
                               className="px-5 py-3.5 text-right"
@@ -1044,6 +1111,7 @@ export default function App() {
                     </tbody>
                   </table>
                 </div>
+                )}
               </div>
             </section>
           )}
@@ -1075,15 +1143,21 @@ export default function App() {
               >
                 {(analyticsView === 'All' || analyticsView === 'Block Status') && (
                   <div className={analyticsView === 'All' ? 'lg:col-span-7' : ''}>
-                    <CampusHeatmap
-                      blocks={campusBlocks}
-                      issues={normalizedIssues}
-                      selectedBlock={selectedBlock}
-                      onSelectBlock={(block) => {
-                        setSelectedBlock((prev) => (prev === block ? null : block));
-                        setActiveTab('tickets');
-                      }}
-                    />
+                    <Suspense
+                      fallback={
+                        <div className="h-64 animate-pulse rounded-3xl border border-black/[0.07] bg-[#FFFCF8] dark:border-white/[0.08] dark:bg-[#2F2723]" />
+                      }
+                    >
+                      <CampusHeatmap
+                        blocks={campusBlocks}
+                        issues={normalizedIssues}
+                        selectedBlock={selectedBlock}
+                        onSelectBlock={(block) => {
+                          setSelectedBlock((prev) => (prev === block ? null : block));
+                          setActiveTab('tickets');
+                        }}
+                      />
+                    </Suspense>
                   </div>
                 )}
 
@@ -1564,16 +1638,18 @@ export default function App() {
       />
 
       {/* Command Palette (Ctrl + K) */}
-      <CommandPalette
-        isOpen={isPaletteOpen}
-        onClose={() => setIsPaletteOpen(false)}
-        tickets={tickets}
-        role={role}
-        theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-        onSelectTab={(tab) => setActiveTab(tab)}
-        onSelectTicket={(id) => setSelectedTicketId(id)}
-      />
+      <Suspense fallback={null}>
+        <CommandPalette
+          isOpen={isPaletteOpen}
+          onClose={() => setIsPaletteOpen(false)}
+          tickets={tickets}
+          role={role}
+          theme={theme}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onSelectTab={(tab) => setActiveTab(tab)}
+          onSelectTicket={(id) => setSelectedTicketId(id)}
+        />
+      </Suspense>
 
       {/* Toast Notifications */}
       <ToastContainer

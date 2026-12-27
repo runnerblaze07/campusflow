@@ -9,91 +9,145 @@ export default function TicketStatsBar({
   ).length;
   const clusteredCount = issues.filter((i) => (i.duplicateCount ?? 1) > 1).length;
   const resolvedCount = issues.filter((i) => i.status === "Resolved").length;
-
-  const stats = [
-    {
-      label: "Open Tickets",
-      value: openTickets,
-      sub: `${issues.length} total`,
-      valueClass: "text-[#2E2925] dark:text-[#F5ECE2]",
-      interactive: false,
-    },
-    {
-      label: "Critical (≤2h SLA)",
-      value: criticalUrgent,
-      sub: criticalOnly ? "Filtered • Click to reset" : "Click to filter",
-      valueClass:
-        criticalUrgent > 0
-          ? "text-[#B55B50] dark:text-[#E28A7F]"
-          : "text-[#2E2925] dark:text-[#F5ECE2]",
-      interactive: true,
-    },
-    {
-      label: "Clustered",
-      value: clusteredCount,
-      sub: "Duplicate groups",
-      valueClass: "text-[#3F7A75] dark:text-[#72B0AB]",
-      interactive: false,
-    },
-    {
-      label: "Resolved",
-      value: resolvedCount,
-      sub: "Completed",
-      valueClass: "text-[#2E2925] dark:text-[#F5ECE2]",
-      interactive: false,
-    },
-  ];
+  const resolutionPct =
+    issues.length > 0 ? Math.round((resolvedCount / issues.length) * 100) : 0;
+  const ringCircumference = 2 * Math.PI * 11;
+  const ringOffset = ringCircumference * (1 - resolutionPct / 100);
 
   return (
-    <div className="grid grid-cols-2 divide-y divide-[#E6D8C5] overflow-hidden rounded-2xl border border-[#E6D8C5] bg-[#FFFCF8] lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-[#52463F] dark:border-[#52463F] dark:bg-[#3F352F]">
-      {stats.map((stat) => {
-        if (stat.interactive) {
-          return (
-            <button
-              key={stat.label}
-              type="button"
-              onClick={() => onToggleCritical?.()}
-              className={`px-5 py-3.5 text-left transition-colors ${
-                criticalOnly
-                  ? "bg-[#72B0AB]/15 ring-1 ring-inset ring-[#72B0AB]"
-                  : "hover:bg-[#F6EDE0]/60 dark:hover:bg-[#352C27]/60"
-              }`}
-            >
-              <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
-                {stat.label}
-              </p>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span
-                  className={`text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${stat.valueClass}`}
-                >
-                  {stat.value}
-                </span>
-                <span className="text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
-                  {stat.sub}
-                </span>
-              </div>
-            </button>
-          );
-        }
+    <div className="grid grid-cols-2 divide-y divide-black/[0.07] overflow-hidden rounded-2xl border border-black/[0.07] bg-[#FFFCF8] lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#2F2723]">
+      {/* 1. Open Tickets + Sparkline */}
+      <div className="px-5 py-3.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
+            Open Tickets
+          </p>
+          <svg
+            viewBox="0 0 48 16"
+            className="h-4 w-12 text-[#72B0AB]"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M2 12 C10 12, 12 6, 20 8 C28 10, 32 3, 46 4"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-2">
+          <span className="font-mono-tech text-2xl font-semibold tracking-tight text-[#2E2925] tabular-nums sm:text-3xl dark:text-[#F5ECE2]">
+            {openTickets}
+          </span>
+          <span className="font-mono-tech text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+            {issues.length} total
+          </span>
+        </div>
+      </div>
 
-        return (
-          <div key={stat.label} className="px-5 py-3.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
-              {stat.label}
-            </p>
-            <div className="mt-1 flex items-baseline justify-between gap-2">
-              <span
-                className={`text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${stat.valueClass}`}
-              >
-                {stat.value}
-              </span>
-              <span className="text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
-                {stat.sub}
-              </span>
-            </div>
-          </div>
-        );
-      })}
+      {/* 2. Critical (≤2h SLA) + Terracotta Pulse Dot */}
+      <button
+        type="button"
+        onClick={() => onToggleCritical?.()}
+        className={`px-5 py-3.5 text-left transition-colors duration-150 ${
+          criticalOnly
+            ? "bg-[#72B0AB]/15 ring-1 ring-inset ring-[#72B0AB]"
+            : "hover:bg-[#F6EDE0]/60 dark:hover:bg-[#3A302B]/60"
+        }`}
+      >
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
+            Critical (≤2h SLA)
+          </p>
+          <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+            {criticalUrgent > 0 && (
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B95248] opacity-60" />
+            )}
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#B95248] dark:bg-[#E07A70]" />
+          </span>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-2">
+          <span
+            className={`font-mono-tech text-2xl font-semibold tracking-tight tabular-nums sm:text-3xl ${
+              criticalUrgent > 0
+                ? "text-[#B95248] dark:text-[#E07A70]"
+                : "text-[#2E2925] dark:text-[#F5ECE2]"
+            }`}
+          >
+            {criticalUrgent}
+          </span>
+          <span className="text-xs text-[#73685E] dark:text-[#C2B2A5]">
+            {criticalOnly ? "Filtered" : "Click to filter"}
+          </span>
+        </div>
+      </button>
+
+      {/* 3. Clustered + Stacked Cluster Nodes */}
+      <div className="px-5 py-3.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
+            Clustered
+          </p>
+          <svg
+            viewBox="0 0 24 16"
+            className="h-4 w-6 text-[#72B0AB]"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle cx="7" cy="8" r="3" opacity="0.45" />
+            <circle cx="12" cy="8" r="3" opacity="0.7" />
+            <circle cx="17" cy="8" r="3" />
+          </svg>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-2">
+          <span className="font-mono-tech text-2xl font-semibold tracking-tight text-[#3F7A75] tabular-nums sm:text-3xl dark:text-[#72B0AB]">
+            {clusteredCount}
+          </span>
+          <span className="text-xs text-[#73685E] dark:text-[#C2B2A5]">
+            Duplicate groups
+          </span>
+        </div>
+      </div>
+
+      {/* 4. Resolved + Circular Progress Ring */}
+      <div className="px-5 py-3.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-[#73685E] dark:text-[#C2B2A5]">
+            Resolved
+          </p>
+          <svg viewBox="0 0 28 28" className="h-6 w-6 -rotate-90" aria-hidden="true">
+            <circle
+              cx="14"
+              cy="14"
+              r="11"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              className="text-black/[0.08] dark:text-white/[0.1]"
+            />
+            <circle
+              cx="14"
+              cy="14"
+              r="11"
+              fill="none"
+              stroke="#72B0AB"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+            />
+          </svg>
+        </div>
+        <div className="mt-1 flex items-baseline justify-between gap-2">
+          <span className="font-mono-tech text-2xl font-semibold tracking-tight text-[#2E2925] tabular-nums sm:text-3xl dark:text-[#F5ECE2]">
+            {resolvedCount}
+          </span>
+          <span className="font-mono-tech text-xs text-[#73685E] tabular-nums dark:text-[#C2B2A5]">
+            {resolutionPct}% rate
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

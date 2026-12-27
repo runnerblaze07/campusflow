@@ -1,10 +1,9 @@
-import { jsPDF } from 'jspdf';
-
 /**
  * Exports a formatted PDF Operations Summary of open/resolved tickets,
  * SLA status, department breakdown, and room utilization.
  */
-export function generateCampusReport(tickets = [], bookings = []) {
+export async function generateCampusReport(tickets = [], bookings = []) {
+  const { jsPDF } = await import('jspdf');
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 40;

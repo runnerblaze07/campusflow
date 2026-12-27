@@ -141,6 +141,7 @@ const AppContext = createContext(null);
 
 export function AppProvider({ children }) {
   const [state, setState] = useState(loadInitialState);
+  const [hasRealSession, setHasRealSession] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     try {
       return localStorage.getItem(AUTH_KEY) === 'true';
@@ -263,6 +264,7 @@ export function AppProvider({ children }) {
     if (selectedRole && ['student', 'club_admin', 'faculty_admin'].includes(selectedRole)) {
       setState((prev) => ({ ...prev, role: selectedRole }));
     }
+    setHasRealSession(false);
     setIsAuthenticated(true);
   };
 
@@ -305,6 +307,7 @@ export function AppProvider({ children }) {
         role: profileRole,
         currentUser: { ...prev.currentUser, id: data.user.id, name: profileName },
       }));
+      setHasRealSession(true);
       setIsAuthenticated(true);
       return { success: true };
     } catch (err) {
@@ -313,6 +316,7 @@ export function AppProvider({ children }) {
   };
 
   const logout = () => {
+    setHasRealSession(false);
     setIsAuthenticated(false);
     if (supabase) {
       try {
@@ -572,6 +576,7 @@ export function AppProvider({ children }) {
 
   const value = {
     isAuthenticated,
+    hasRealSession,
     role: state.role,
     tickets: state.tickets,
     bookings: state.bookings,
