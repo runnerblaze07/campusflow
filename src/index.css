@@ -28,56 +28,98 @@
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+@keyframes crystalDrift {
+  0% {
+    transform: translate3d(-1.5%, -1.5%, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(1.5%, 1.5%, 0) scale(1.04);
+  }
+}
+
+.workspace-crystal-bg {
+  position: relative;
+  background-color: #F6EDE0;
+  overflow-x: hidden;
+}
+
+.dark .workspace-crystal-bg {
+  background-color: #1E1916;
+}
+
+.crystal-ambient {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(200, 162, 107, 0.24) 0%, transparent 50%);
+  animation: crystalDrift 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.dark .crystal-ambient {
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(201, 125, 82, 0.16) 0%, transparent 50%);
+}
+
+.crystal-ribs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 252, 248, 0.26) 0px,
+    rgba(255, 252, 248, 0.04) 19px,
+    rgba(47, 102, 98, 0.045) 38px
+  );
+  -webkit-mask-image: radial-gradient(ellipse 72% 65% at 50% 48%, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.95) 100%);
+  mask-image: radial-gradient(ellipse 72% 65% at 50% 48%, rgba(0, 0, 0, 0.25) 0%, rgba(0, 0, 0, 0.95) 100%);
+}
+
+.dark .crystal-ribs {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.032) 0px,
+    rgba(255, 255, 255, 0.006) 19px,
+    rgba(114, 176, 171, 0.035) 38px
+  );
+}
+
 .fluted-glass-hero {
   position: relative;
   background-color: #F6EDE0;
   background-image:
-    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(246, 237, 224, 0.92) 0%, rgba(246, 237, 224, 0.45) 60%, transparent 100%),
+    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(246, 237, 224, 0.9) 0%, rgba(246, 237, 224, 0.42) 60%, transparent 100%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 252, 248, 0.28) 0px,
-      rgba(255, 252, 248, 0.05) 22px,
-      rgba(47, 102, 98, 0.05) 44px
+      rgba(255, 252, 248, 0.26) 0px,
+      rgba(255, 252, 248, 0.04) 19px,
+      rgba(47, 102, 98, 0.045) 38px
     ),
-    radial-gradient(circle at 12% 18%, rgba(114, 176, 171, 0.24) 0%, transparent 45%),
-    radial-gradient(circle at 88% 82%, rgba(47, 102, 98, 0.18) 0%, transparent 48%);
+    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(200, 162, 107, 0.24) 0%, transparent 50%);
 }
 
 .dark .fluted-glass-hero {
-  background-color: #231D1A;
+  background-color: #1E1916;
   background-image:
-    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(35, 29, 26, 0.92) 0%, rgba(35, 29, 26, 0.45) 60%, transparent 100%),
+    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(30, 25, 22, 0.9) 0%, rgba(30, 25, 22, 0.42) 60%, transparent 100%),
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.035) 0px,
-      rgba(255, 255, 255, 0.008) 22px,
-      rgba(114, 176, 171, 0.04) 44px
+      rgba(255, 255, 255, 0.032) 0px,
+      rgba(255, 255, 255, 0.006) 19px,
+      rgba(114, 176, 171, 0.035) 38px
     ),
-    radial-gradient(circle at 12% 18%, rgba(114, 176, 171, 0.16) 0%, transparent 45%),
-    radial-gradient(circle at 88% 82%, rgba(47, 102, 98, 0.18) 0%, transparent 48%);
-}
-
-@keyframes grid-drift {
-  0% {
-    background-position: 0 0;
-  }
-  100% {
-    background-position: 24px 24px;
-  }
-}
-
-.workspace-dot-grid {
-  background-image: radial-gradient(rgba(46, 41, 37, 0.08) 1px, transparent 1px);
-  background-size: 24px 24px;
-  animation: grid-drift 55s linear infinite;
-}
-
-.dark .workspace-dot-grid {
-  background-image: radial-gradient(rgba(245, 236, 226, 0.07) 1px, transparent 1px);
+    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.18) 0%, transparent 48%),
+    radial-gradient(circle at 86% 84%, rgba(201, 125, 82, 0.16) 0%, transparent 50%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace-dot-grid {
+  .crystal-ambient {
     animation: none;
   }
 }

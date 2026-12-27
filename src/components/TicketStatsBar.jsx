@@ -15,7 +15,7 @@ export default function TicketStatsBar({
   const ringOffset = ringCircumference * (1 - resolutionPct / 100);
 
   return (
-    <div className="grid grid-cols-2 divide-y divide-black/[0.07] overflow-hidden rounded-2xl border border-black/[0.07] bg-[#FFFCF8] lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-white/[0.08] dark:border-white/[0.08] dark:bg-[#2F2723]">
+    <div className="grid grid-cols-2 divide-y divide-[#261F1B]/[0.08] overflow-hidden rounded-2xl border border-[#261F1B]/[0.08] bg-[#FCF9F4]/86 backdrop-blur-md lg:grid-cols-4 lg:divide-x lg:divide-y-0 dark:divide-white/[0.09] dark:border-white/[0.09] dark:bg-[#2B231F]/84">
       {/* 1. Open Tickets + Sparkline */}
       <div className="px-5 py-3.5">
         <div className="flex items-center justify-between">

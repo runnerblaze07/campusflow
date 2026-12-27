@@ -551,9 +551,11 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="workspace-dot-grid relative min-w-0 flex-1 bg-[#F6EDE0] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#231D1A]">
+      <div className="workspace-crystal-bg relative min-w-0 flex-1 pb-20 md:rounded-l-[28px] md:pb-8">
+        <div className="crystal-ambient" aria-hidden="true" />
+        <div className="crystal-ribs" aria-hidden="true" />
         <div className="paper-grain pointer-events-none fixed inset-0 z-10 opacity-[0.025]" />
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
+        <div className="relative z-20 mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -651,7 +653,7 @@ export default function App() {
 
               <form
                 onSubmit={handleReportSubmit}
-                className="space-y-4 rounded-3xl border border-black/[0.07] bg-[#FFFCF8] p-6 dark:border-white/[0.08] dark:bg-[#3F352F]"
+                className="space-y-4 rounded-3xl border border-[#261F1B]/[0.08] bg-[#FCF9F4]/86 p-6 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#2B231F]/84"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-medium text-[#73685E] dark:text-[#C2B2A5]">
@@ -800,7 +802,7 @@ export default function App() {
 
               <div className="space-y-3">
                 {/* Pill Filter Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6D8C5] bg-[#FFFCF8] p-3 dark:border-[#52463F] dark:bg-[#3F352F]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#261F1B]/[0.08] bg-[#FCF9F4]/86 p-3 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#2B231F]/84">
                   <div className="flex flex-wrap items-center gap-2">
                     <Select
                       value={deptFilter}
@@ -928,7 +930,7 @@ export default function App() {
                     })}
                   </div>
                 ) : (
-                <div className="overflow-x-auto rounded-3xl border border-black/[0.07] bg-[#FFFCF8] dark:border-white/[0.08] dark:bg-[#2F2723]">
+                <div className="overflow-x-auto rounded-3xl border border-[#261F1B]/[0.08] bg-[#FCF9F4]/86 backdrop-blur-md dark:border-white/[0.09] dark:bg-[#2B231F]/84">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-black/[0.07] text-xs uppercase tracking-wider text-[#73685E] dark:border-white/[0.08] dark:text-[#C2B2A5]">
