@@ -71,7 +71,10 @@ export default function ExploreCampus({
 
   return (
     <div className="relative isolate min-h-screen bg-[#F6EDE0] text-[#2E2925] antialiased dark:bg-[#1E1916] dark:text-[#F5ECE2]">
-      <div className="fluted-glass-hero fixed inset-0 z-0 pointer-events-none" aria-hidden="true" />
+      <div className="workspace-crystal-bg fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+        <div className="crystal-ambient" />
+        <div className="crystal-ribs" />
+      </div>
       <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
 
       {/* Clean Editorial Top Bar (No Internal Sidebar) */}

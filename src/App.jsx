@@ -760,11 +760,11 @@ export default function App() {
           className="workspace-crystal-bg pointer-events-none absolute inset-0 z-0 overflow-hidden"
           aria-hidden="true"
         >
-          <div className="crystal-ambient absolute -inset-[15%]" />
-          <div className="crystal-ribs absolute inset-0" />
+          <div className="crystal-ambient" />
+          <div className="crystal-ribs" />
         </div>
         <div className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-[0.025]" />
-        <main className="relative z-10 h-full overflow-y-auto pb-20 md:pb-8">
+        <main className="relative z-10 h-full overflow-y-auto bg-transparent pb-20 md:pb-8">
           <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
           <header className="mb-6 flex flex-wrap items-center justify-between gap-3">

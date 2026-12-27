@@ -30,17 +30,15 @@
 
 @keyframes crystalDrift {
   0% {
-    transform: translate3d(-1.5%, -1.5%, 0) scale(1);
+    transform: translate3d(-2%, -1.5%, 0) scale(1);
   }
   100% {
-    transform: translate3d(1.5%, 1.5%, 0) scale(1.04);
+    transform: translate3d(2.5%, 2%, 0) scale(1.06);
   }
 }
 
 .workspace-crystal-bg {
-  position: relative;
   background-color: #F6EDE0;
-  overflow-x: hidden;
 }
 
 .dark .workspace-crystal-bg {
@@ -50,72 +48,47 @@
 .crystal-ambient {
   position: absolute;
   inset: -15%;
-  pointer-events: none;
   z-index: 1;
-  background-image:
-    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.34) 0%, transparent 48%),
-    radial-gradient(circle at 86% 84%, rgba(200, 162, 107, 0.24) 0%, transparent 50%);
-  animation: crystalDrift 38s ease-in-out infinite alternate;
+  pointer-events: none;
   will-change: transform;
+  animation: crystalDrift 32s ease-in-out infinite alternate;
+  /* Light Mode: Sapphire (top-left) + Burnished Champagne Gold (bottom-right) */
+  background-image:
+    radial-gradient(ellipse 65% 58% at 10% 8%, rgba(114, 176, 171, 0.58) 0%, rgba(114, 176, 171, 0.24) 45%, transparent 74%),
+    radial-gradient(ellipse 62% 58% at 90% 90%, rgba(200, 162, 107, 0.45) 0%, rgba(200, 162, 107, 0.16) 46%, transparent 75%);
 }
 
 .dark .crystal-ambient {
+  /* Dark Mode: Luminous Sapphire (top-left) + Smoked Copper (bottom-right) */
   background-image:
-    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.18) 0%, transparent 48%),
-    radial-gradient(circle at 86% 84%, rgba(201, 125, 82, 0.16) 0%, transparent 50%);
+    radial-gradient(ellipse 65% 58% at 10% 8%, rgba(114, 176, 171, 0.30) 0%, rgba(47, 102, 98, 0.14) 46%, transparent 74%),
+    radial-gradient(ellipse 62% 58% at 90% 90%, rgba(201, 125, 82, 0.28) 0%, rgba(201, 125, 82, 0.11) 46%, transparent 75%);
 }
 
 .crystal-ribs {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
   z-index: 2;
+  pointer-events: none;
+  /* Light Mode: crisp 38px vertical fluted-glass refraction ribs */
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(255, 252, 248, 0.26) 0px,
-    rgba(255, 252, 248, 0.04) 19px,
-    rgba(47, 102, 98, 0.045) 38px
+    rgba(255, 255, 255, 0.56) 0px,
+    rgba(255, 255, 255, 0.16) 14px,
+    rgba(47, 102, 98, 0.08) 33px,
+    rgba(47, 102, 98, 0.15) 38px
   );
 }
 
 .dark .crystal-ribs {
+  /* Dark Mode: smoked 38px vertical fluted-glass ribs */
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.032) 0px,
-    rgba(255, 255, 255, 0.006) 19px,
-    rgba(114, 176, 171, 0.035) 38px
+    rgba(114, 176, 171, 0.13) 0px,
+    rgba(114, 176, 171, 0.03) 14px,
+    rgba(0, 0, 0, 0.22) 33px,
+    rgba(0, 0, 0, 0.36) 38px
   );
-}
-
-.fluted-glass-hero {
-  position: relative;
-  background-color: #F6EDE0;
-  background-image:
-    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(246, 237, 224, 0.9) 0%, rgba(246, 237, 224, 0.42) 60%, transparent 100%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 252, 248, 0.26) 0px,
-      rgba(255, 252, 248, 0.04) 19px,
-      rgba(47, 102, 98, 0.045) 38px
-    ),
-    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.34) 0%, transparent 48%),
-    radial-gradient(circle at 86% 84%, rgba(200, 162, 107, 0.24) 0%, transparent 50%);
-}
-
-.dark .fluted-glass-hero {
-  background-color: #1E1916;
-  background-image:
-    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(30, 25, 22, 0.9) 0%, rgba(30, 25, 22, 0.42) 60%, transparent 100%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.032) 0px,
-      rgba(255, 255, 255, 0.006) 19px,
-      rgba(114, 176, 171, 0.035) 38px
-    ),
-    radial-gradient(circle at 14% 16%, rgba(114, 176, 171, 0.18) 0%, transparent 48%),
-    radial-gradient(circle at 86% 84%, rgba(201, 125, 82, 0.16) 0%, transparent 50%);
 }
 
 @media (prefers-reduced-motion: reduce) {
