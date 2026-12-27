@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ArrowRight, Layers, Moon, ShieldCheck, Sparkles, Sun, Workflow } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowRight, Layers, Moon, Sparkles, Sun } from "lucide-react";
 import { useApp } from "../context/AppContext";
 
 const DEMO_ROLES = [
@@ -33,10 +33,18 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSignInHighlighted, setIsSignInHighlighted] = useState(false);
+  const emailInputRef = useRef(null);
 
-  const scrollToSection = (id, navLabel) => {
-    setActiveNav(navLabel);
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  const focusSignIn = () => {
+    document.getElementById("signin-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      emailInputRef.current?.focus();
+    }, 250);
+    setIsSignInHighlighted(true);
+    setTimeout(() => {
+      setIsSignInHighlighted(false);
+    }, 1200);
   };
 
   const handleSubmit = async (e) => {
@@ -74,27 +82,22 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
 
         {/* Centered Floating Deep Espresso Pill Navbar */}
         <nav className="hidden items-center gap-1 rounded-full bg-[#261F1B] p-1 text-xs text-[#F5ECE2]/80 md:flex">
-          {[
-            { label: "Overview", target: "hero-section" },
-            { label: "How It Works", target: "engine-section" },
-            { label: "Explore Campus", action: onOpenExplore },
-            { label: "Sign In", target: "signin-section" },
-          ].map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() =>
-                item.action ? item.action() : scrollToSection(item.target, item.label)
-              }
-              className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
-                activeNav === item.label
-                  ? "bg-[#3A302B] text-white"
-                  : "hover:text-white"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => setActiveNav("Portal")}
+            className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+              activeNav === "Portal" ? "bg-[#3A302B] text-white" : "hover:text-white"
+            }`}
+          >
+            Portal
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenExplore?.()}
+            className="rounded-full px-3.5 py-1.5 font-medium transition-colors hover:text-white"
+          >
+            Explore Campus
+          </button>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -108,7 +111,7 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection("signin-section", "Sign In")}
+            onClick={focusSignIn}
             className="rounded-full bg-[#2F6662] px-4 py-2 text-xs font-semibold text-[#FAF6EF] transition-opacity hover:opacity-90 dark:bg-[#72B0AB] dark:text-[#161616]"
           >
             Sign In
@@ -140,7 +143,7 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
         <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => scrollToSection("signin-section", "Sign In")}
+            onClick={focusSignIn}
             className="inline-flex items-center gap-2 rounded-full bg-[#2F6662] px-6 py-2.5 text-sm font-semibold text-[#FAF6EF] transition-opacity hover:opacity-90 dark:bg-[#72B0AB] dark:text-[#161616]"
           >
             <span>Open Portal / Sign In</span>
@@ -154,14 +157,6 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
             <Sparkles className="h-3.5 w-3.5 text-[#2F6662] dark:text-[#72B0AB]" />
             <span>Explore Campus Showcase</span>
           </button>
-          <button
-            type="button"
-            onClick={() => scrollToSection("engine-section", "How It Works")}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#FAF6EF]/80 px-4 py-2.5 text-xs font-semibold text-[#2E2925] transition-colors hover:border-[#72B0AB] dark:border-white/[0.12] dark:bg-[#2F2723]/80 dark:text-[#F5ECE2]"
-          >
-            <Workflow className="h-3.5 w-3.5 text-[#2F6662] dark:text-[#72B0AB]" />
-            <span>How Automation Works</span>
-          </button>
         </div>
       </section>
 
@@ -171,7 +166,11 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
         className="relative z-20 mx-auto grid max-w-6xl gap-6 px-5 pb-16 lg:grid-cols-12"
       >
         {/* Sign-In Card */}
-        <div className="rounded-3xl border border-black/[0.07] bg-[#FAF6EF] p-7 shadow-sm lg:col-span-5 dark:border-white/[0.08] dark:bg-[#2F2723]">
+        <div
+          className={`rounded-3xl border border-black/[0.07] bg-[#FAF6EF] p-7 shadow-sm transition-all duration-300 lg:col-span-5 dark:border-white/[0.08] dark:bg-[#2F2723] ${
+            isSignInHighlighted ? "ring-2 ring-[#72B0AB] ring-offset-2 ring-offset-[#F6EDE0] dark:ring-offset-[#1E1916]" : ""
+          }`}
+        >
           <h2 className="text-lg font-semibold tracking-tight text-[#2E2925] dark:text-[#F5ECE2]">
             Sign in to CampusFlow
           </h2>
@@ -185,6 +184,7 @@ export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore
                 Email
               </label>
               <input
+                ref={emailInputRef}
                 type="email"
                 required
                 value={email}
