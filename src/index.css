@@ -27,3 +27,57 @@
 .paper-grain {
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
+
+.fluted-glass-hero {
+  position: relative;
+  background-color: #F6EDE0;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(246, 237, 224, 0.92) 0%, rgba(246, 237, 224, 0.45) 60%, transparent 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 252, 248, 0.28) 0px,
+      rgba(255, 252, 248, 0.05) 22px,
+      rgba(47, 102, 98, 0.05) 44px
+    ),
+    radial-gradient(circle at 12% 18%, rgba(114, 176, 171, 0.24) 0%, transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(47, 102, 98, 0.18) 0%, transparent 48%);
+}
+
+.dark .fluted-glass-hero {
+  background-color: #231D1A;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 50% 45%, rgba(35, 29, 26, 0.92) 0%, rgba(35, 29, 26, 0.45) 60%, transparent 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.008) 22px,
+      rgba(114, 176, 171, 0.04) 44px
+    ),
+    radial-gradient(circle at 12% 18%, rgba(114, 176, 171, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(47, 102, 98, 0.18) 0%, transparent 48%);
+}
+
+@keyframes grid-drift {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 24px 24px;
+  }
+}
+
+.workspace-dot-grid {
+  background-image: radial-gradient(rgba(46, 41, 37, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  animation: grid-drift 55s linear infinite;
+}
+
+.dark .workspace-dot-grid {
+  background-image: radial-gradient(rgba(245, 236, 226, 0.07) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-dot-grid {
+    animation: none;
+  }
+}

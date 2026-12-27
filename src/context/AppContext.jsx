@@ -96,7 +96,7 @@ function mapDbTicket(row) {
     priority: row.priority || 'Low',
     status: String(row.status || 'open').toLowerCase() === 'resolved' ? 'resolved' : 'open',
     reportCount: row.report_count ?? row.reportCount ?? 1,
-    verifications: row.verifications ?? 0,
+    verifications: row.confirmations ?? row.confirmed ?? row.verifications ?? 0,
     slaHours,
     slaDeadline,
     createdAt: row.created_at || row.createdAt || new Date().toISOString(),
@@ -117,7 +117,7 @@ function mapDbBooking(row) {
     purpose: row.purpose || 'Scheduled Session',
     bookedBy: row.booked_by || row.bookedBy || 'Campus User',
     branch: row.branch || 'Student Affairs',
-    approvalStatus: row.approval_status || row.approvalStatus || 'Approved',
+    approvalStatus: row.approval_status ?? row.status ?? row.approvalStatus ?? 'Pending',
   };
 }
 

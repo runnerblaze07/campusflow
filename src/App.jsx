@@ -392,23 +392,28 @@ export default function App() {
 
   const pageMeta = {
     report: {
-      title: 'Report an Issue',
+      lead: 'Report an',
+      accent: 'Issue',
       subtitle: 'Auto-routed by keyword rules with instant duplicate clustering.',
     },
     tickets: {
-      title: 'Operations Overview',
+      lead: 'Operations',
+      accent: 'Overview',
       subtitle: 'Live campus tickets prioritized by SLA urgency.',
     },
     analytics: {
-      title: 'Campus Analytics',
+      lead: 'Campus',
+      accent: 'Analytics',
       subtitle: 'Block-level health and open workload by department.',
     },
     bookings: {
-      title: 'Resource Scheduling',
+      lead: 'Resource',
+      accent: 'Scheduling',
       subtitle: 'Reserve campus halls and labs with automatic conflict detection.',
     },
     approvals: {
-      title: 'Booking Approvals',
+      lead: 'Booking',
+      accent: 'Approvals',
       subtitle: 'Review and action pending club room & venue requests.',
     },
   }[activeTab];
@@ -426,7 +431,7 @@ export default function App() {
   return (
     <div className="flex min-h-screen bg-[#2B2420] text-[#2E2925] antialiased dark:text-[#F5ECE2]">
       {/* Desktop Collapsible Instagram-Style Sidebar */}
-      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#2B2420] px-3 py-5 text-[#F5ECE2] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-[240px] md:flex">
+      <aside className="group/sidebar sticky top-0 hidden h-screen w-[76px] shrink-0 flex-col justify-between overflow-hidden bg-[#2B2420] px-3 py-5 text-[#F5ECE2] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:w-56 md:flex">
         <div className="space-y-8">
           {/* Logo */}
           <div className="flex items-center gap-3 px-2">
@@ -533,18 +538,6 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => generateCampusReport(tickets, bookings)}
-            title="Export PDF Report"
-            className="flex w-full items-center gap-3 rounded-xl bg-[#72B0AB] px-2.5 py-2 text-xs font-semibold text-[#161616] transition-opacity hover:opacity-90"
-          >
-            <FileDown className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
-              Export PDF
-            </span>
-          </button>
-
-          <button
-            type="button"
             onClick={logout}
             title="Log out"
             className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
@@ -558,7 +551,7 @@ export default function App() {
       </aside>
 
       {/* Main Rounded Canvas */}
-      <div className="relative min-w-0 flex-1 bg-[#F6EDE0] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#231D1A]">
+      <div className="workspace-dot-grid relative min-w-0 flex-1 bg-[#F6EDE0] pb-20 md:rounded-l-[28px] md:pb-8 dark:bg-[#231D1A]">
         <div className="paper-grain pointer-events-none fixed inset-0 z-10 opacity-[0.025]" />
         <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">
           {/* Top Header Bar Inside Canvas */}
@@ -614,7 +607,10 @@ export default function App() {
           {/* Page Heading */}
           <div className="mb-6">
             <h1 className="font-serif-display text-3xl tracking-tight text-[#2E2925] sm:text-4xl dark:text-[#F5ECE2]">
-              {pageMeta.title}
+              {pageMeta.lead}{' '}
+              <span className="italic text-[#2F6662] dark:text-[#72B0AB]">
+                {pageMeta.accent}
+              </span>
             </h1>
             <p className="mt-1 text-sm text-[#73685E] dark:text-[#C2B2A5]">
               {pageMeta.subtitle}
@@ -936,12 +932,12 @@ export default function App() {
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
                       <tr className="border-b border-black/[0.07] text-xs uppercase tracking-wider text-[#73685E] dark:border-white/[0.08] dark:text-[#C2B2A5]">
-                        <th className="min-w-[260px] px-5 py-3.5 font-medium">Issue</th>
-                        <th className="px-4 py-3.5 font-medium">Department</th>
-                        <th className="px-4 py-3.5 font-medium">Priority</th>
-                        <th className="px-4 py-3.5 font-medium">SLA</th>
-                        <th className="px-4 py-3.5 font-medium text-right">Signal</th>
-                        <th className="px-5 py-3.5 font-medium text-right">Action</th>
+                        <th className="min-w-[260px] px-4 py-3 font-medium">Issue</th>
+                        <th className="px-3 py-3 font-medium">Department</th>
+                        <th className="px-3 py-3 font-medium">Priority</th>
+                        <th className="px-3 py-3 font-medium">SLA</th>
+                        <th className="px-3 py-3 font-medium text-right">Signal</th>
+                        <th className="px-4 py-3 font-medium text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#EEDBBF]/70 dark:divide-[#35302B]">
