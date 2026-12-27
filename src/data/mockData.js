@@ -415,3 +415,78 @@ export const CAMPUS_BLOCKS = [
     status: "healthy",
   },
 ];
+
+export const INITIAL_CLUBS = [
+  {
+    id: "CLB-01",
+    name: "Robotics & Automation Society",
+    category: "Technical",
+    recruiting: true,
+    memberCount: 84,
+    foundedYear: 2016,
+    tagline: "Autonomous systems, drones & embedded hardware",
+    description:
+      "Builds competition rovers, autonomous aerial vehicles, and open-source hardware prototypes in the CSE Innovation Lab.",
+    instagramUrl: "https://instagram.com",
+  },
+  {
+    id: "CLB-02",
+    name: "Coding & Open Source Club",
+    category: "Technical",
+    recruiting: true,
+    memberCount: 142,
+    foundedYear: 2014,
+    tagline: "Weekly hack nights, systems engineering & OSS",
+    description:
+      "Maintains student-built campus utilities, hosts algorithmic sprints, and mentors freshmen in full-stack development.",
+    instagramUrl: "https://instagram.com",
+  },
+  {
+    id: "CLB-03",
+    name: "Cultural Council",
+    category: "Cultural",
+    recruiting: false,
+    memberCount: 65,
+    foundedYear: 2011,
+    tagline: "Music, theatre, and annual campus festivals",
+    description:
+      "Curates flagship auditorium showcases, acoustic evenings, and inter-collegiate cultural exchanges.",
+    instagramUrl: "https://instagram.com",
+  },
+  {
+    id: "CLB-04",
+    name: "Sports Board",
+    category: "Sports",
+    recruiting: true,
+    memberCount: 110,
+    foundedYear: 2010,
+    tagline: "Inter-hostel leagues & varsity athletics",
+    description:
+      "Coordinates intramural tournaments, fitness clinics, and campus-wide marathon events.",
+    instagramUrl: "https://instagram.com",
+  },
+  {
+    id: "CLB-05",
+    name: "Social Welfare Board",
+    category: "Social",
+    recruiting: true,
+    memberCount: 76,
+    foundedYear: 2015,
+    tagline: "Community outreach, sustainability & mentorship",
+    description:
+      "Leads campus zero-waste drives, rural school tutoring, and student peer-support initiatives.",
+    instagramUrl: "https://instagram.com",
+  },
+  {
+    id: "CLB-06",
+    name: "Photography & Media Club",
+    category: "Media",
+    recruiting: false,
+    memberCount: 53,
+    foundedYear: 2017,
+    tagline: "Visual storytelling, film & campus journalism",
+    description:
+      "Documents campus life, produces short documentaries, and runs darkroom & editing workshops.",
+    instagramUrl: "https://instagram.com",
+  },
+];

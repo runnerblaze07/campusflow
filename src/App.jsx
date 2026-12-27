@@ -5,6 +5,7 @@ import {
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  Compass,
   FileDown,
   Image as ImageIcon,
   Layers,
@@ -28,6 +29,7 @@ import TicketDrawer from './components/TicketDrawer';
 import ToastContainer from './components/ui/Toast';
 import VenueTimeline from './components/VenueTimeline';
 import ExpressApprovalView from './components/ExpressApprovalView';
+import ExploreCampus from './components/ExploreCampus';
 import { classifyAndRoute } from './lib/automation';
 import { buildApprovalUrl, buildMailtoHref, dispatchApprovalEmail } from './lib/emailApproval';
 import { generateAllotmentSlip } from './lib/allotmentSlip';
@@ -90,6 +92,7 @@ export default function App() {
     role,
     tickets,
     bookings,
+    clubs,
     rooms,
     campusBlocks,
     departments,
@@ -101,6 +104,7 @@ export default function App() {
     bookResource,
     updateBookingStatus,
     decideBookingByToken,
+    toggleEventRsvp,
     setRole,
     login,
     logout,
@@ -183,7 +187,15 @@ export default function App() {
   const [endTime, setEndTime] = useState('11:00');
   const [purpose, setPurpose] = useState('');
   const [facultyEmail, setFacultyEmail] = useState('faculty.ops@campus.edu');
+  const [isPublicEvent, setIsPublicEvent] = useState(false);
+  const [eventSummary, setEventSummary] = useState('');
   const [bookingFeedback, setBookingFeedback] = useState(null);
+
+  // Public Explore Campus view (?view=explore)
+  const [isExploreOpen, setIsExploreOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('view') === 'explore';
+  });
 
   // Express Approval URL detection (?approve=<id>&token=<token>)
   const [expressParams, setExpressParams] = useState(() => {
@@ -277,12 +289,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }
@@ -394,10 +438,14 @@ export default function App() {
       purpose: purpose.trim() || 'Scheduled Session',
       bookedBy: role === 'club_admin' ? clubName : 'Faculty Request',
       facultyEmail: facultyEmail.trim() || 'faculty.ops@campus.edu',
+      isPublicEvent,
+      eventSummary: eventSummary.trim(),
     });
     setBookingFeedback(res);
     if (res.success) {
       setPurpose('');
+      setIsPublicEvent(false);
+      setEventSummary('');
       const emailRes = await dispatchApprovalEmail(res.booking);
       if (emailRes.sent) {
         addToast(`Approval email sent to ${res.booking.facultyEmail}`);
@@ -479,12 +527,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }
@@ -529,12 +609,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }
@@ -613,6 +725,18 @@ export default function App() {
             )}
             <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
               {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsExploreOpen(true)}
+            title="Explore Campus"
+            className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-xs font-medium text-[#72B0AB] transition-colors hover:bg-white/10"
+          >
+            <Compass className="h-4 w-4 shrink-0" />
+            <span className="whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/sidebar:opacity-100">
+              Explore Campus
             </span>
           </button>
 
@@ -1047,12 +1171,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }
@@ -1115,12 +1271,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }
@@ -1459,6 +1647,27 @@ export default function App() {
                         />
                       </div>
 
+                      <div className="space-y-2.5 rounded-2xl border border-[#261F1B]/[0.08] bg-[#F6EDE0]/50 p-3.5 dark:border-white/[0.08] dark:bg-[#1E1916]/60">
+                        <label className="flex cursor-pointer items-center justify-between gap-2 text-xs font-medium text-[#2E2925] dark:text-[#F5ECE2]">
+                          <span>List on Public Campus Showcase once approved</span>
+                          <input
+                            type="checkbox"
+                            checked={isPublicEvent}
+                            onChange={(e) => setIsPublicEvent(e.target.checked)}
+                            className="h-4 w-4 accent-[#2F6662]"
+                          />
+                        </label>
+                        {isPublicEvent && (
+                          <input
+                            type="text"
+                            value={eventSummary}
+                            onChange={(e) => setEventSummary(e.target.value)}
+                            placeholder="Public event summary (shown on Explore Campus)"
+                            className="w-full rounded-xl border border-[#261F1B]/[0.08] bg-[#FCF9F4] px-3 py-2 text-xs text-[#2E2925] placeholder-[#73685E] focus:border-[#72B0AB] focus:outline-none dark:border-white/[0.08] dark:bg-[#2B231F] dark:text-[#F5ECE2]"
+                          />
+                        )}
+                      </div>
+
                       <button
                         type="submit"
                         className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
@@ -1531,9 +1740,9 @@ export default function App() {
                                 Pending
                               </span>
                             )}
-                            {b.approvalStatus === 'Rejected' && (
-                              <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                                Rejected
+                            {b.approvalStatus === 'Approved' && b.isPublicEvent && (
+                              <span className="rounded-full bg-[#72B0AB]/20 px-2 py-0.5 text-[10px] font-semibold text-[#2F6662] dark:text-[#72B0AB]">
+                                Live on Showcase · {b.rsvpCount || 0} RSVPs
                               </span>
                             )}
                           </div>
@@ -1664,12 +1873,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }
@@ -1801,12 +2042,44 @@ export default function App() {
     );
   }
 
+  if (isExploreOpen) {
+    return (
+      <>
+        <ExploreCampus
+          bookings={bookings}
+          clubs={clubs}
+          theme={theme}
+          isAuthenticated={isAuthenticated}
+          onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          onToggleRsvp={(id) => {
+            const added = toggleEventRsvp(id);
+            addToast(added ? 'Added to Interested events' : 'Removed from Interested events');
+            return added;
+          }}
+          onBackToPortal={() => {
+            if (typeof window !== 'undefined') {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('view');
+              window.history.replaceState({}, '', url.pathname + url.search);
+            }
+            setIsExploreOpen(false);
+          }}
+        />
+        <ToastContainer
+          toasts={toasts}
+          onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+        />
+      </>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onLogin={login}
+        onOpenExplore={() => setIsExploreOpen(true)}
       />
     );
   }

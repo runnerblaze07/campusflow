@@ -10,6 +10,7 @@ import {
   CAMPUS_BLOCKS,
   DEPARTMENTS,
   ESCALATION_AUTHORITIES,
+  INITIAL_CLUBS,
   INITIAL_ISSUES,
   INITIAL_ROOMS,
   STUDENT_CLUBS,
@@ -66,7 +67,18 @@ function mapInitialBookings(rooms) {
       purpose: room.bookedBy ? `${room.bookedBy} Session` : 'Scheduled Event',
       bookedBy: room.bookedBy || 'Campus Organization',
       branch: inferBookingBranch(room.name, room.bookedBy),
-      approvalStatus: 'Approved',
+      facultyEmail: room.bookedBy ? 'faculty.ops@campus.edu' : 'faculty@campus.edu',
+      approvalToken: '',
+      facultyRemark: '',
+      decidedAt: null,
+      isPublicEvent: index === 0 || index === 1,
+      eventSummary:
+        index === 0
+          ? 'Annual Cultural Showcase & Acoustic Evening — open to all students.'
+          : index === 1
+          ? 'Open Source Sprint & Campus Tooling Demo Night.'
+          : '',
+      rsvpCount: index === 0 ? 48 : index === 1 ? 31 : 0,
     }));
 }
 
@@ -79,6 +91,7 @@ const INITIAL_STATE = {
   },
   tickets: mapInitialTickets(INITIAL_ISSUES),
   bookings: mapInitialBookings(INITIAL_ROOMS),
+  clubs: INITIAL_CLUBS,
 };
 
 function mapDbTicket(row) {
@@ -122,6 +135,9 @@ function mapDbBooking(row) {
     approvalToken: row.approval_token || row.approvalToken || '',
     facultyRemark: row.faculty_remark || row.facultyRemark || '',
     decidedAt: row.decided_at || row.decidedAt || null,
+    isPublicEvent: row.is_public_event ?? row.isPublicEvent ?? false,
+    eventSummary: row.event_summary ?? row.eventSummary ?? '',
+    rsvpCount: row.rsvp_count ?? row.rsvpCount ?? 0,
   };
 }
 
@@ -135,6 +151,7 @@ function loadInitialState() {
       currentUser: parsed.currentUser || INITIAL_STATE.currentUser,
       tickets: Array.isArray(parsed.tickets) ? parsed.tickets : INITIAL_STATE.tickets,
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : INITIAL_STATE.bookings,
+      clubs: Array.isArray(parsed.clubs) ? parsed.clubs : INITIAL_STATE.clubs,
     };
   } catch {
     return INITIAL_STATE;
@@ -178,11 +195,15 @@ export function AppProvider({ children }) {
 
     const syncFromSupabase = async () => {
       try {
-        const [{ data: ticketRows, error: ticketErr }, { data: bookingRows, error: bookingErr }] =
-          await Promise.all([
-            supabase.from('tickets').select('*').order('created_at', { ascending: false }),
-            supabase.from('bookings').select('*').order('date', { ascending: true }),
-          ]);
+        const [
+          { data: ticketRows, error: ticketErr },
+          { data: bookingRows, error: bookingErr },
+          { data: clubRows, error: clubErr },
+        ] = await Promise.all([
+          supabase.from('tickets').select('*').order('created_at', { ascending: false }),
+          supabase.from('bookings').select('*').order('date', { ascending: true }),
+          supabase.from('clubs').select('*').order('name', { ascending: true }),
+        ]);
 
         if (!isMounted) return;
 
@@ -196,6 +217,10 @@ export function AppProvider({ children }) {
             !bookingErr && Array.isArray(bookingRows) && bookingRows.length > 0
               ? bookingRows.map(mapDbBooking)
               : prev.bookings,
+          clubs:
+            !clubErr && Array.isArray(clubRows) && clubRows.length > 0
+              ? clubRows
+              : prev.clubs,
         }));
       } catch (err) {
         console.warn('CampusFlow: Supabase initial fetch failed, using local data.', err);
@@ -514,6 +539,9 @@ export function AppProvider({ children }) {
       approvalStatus: 'Pending',
       facultyRemark: '',
       decidedAt: null,
+      isPublicEvent: Boolean(payload.isPublicEvent),
+      eventSummary: payload.eventSummary || '',
+      rsvpCount: 0,
     };
 
     setState((prev) => ({
@@ -535,6 +563,9 @@ export function AppProvider({ children }) {
           faculty_email: newBooking.facultyEmail,
           approval_token: newBooking.approvalToken,
           approval_status: newBooking.approvalStatus,
+          is_public_event: newBooking.isPublicEvent,
+          event_summary: newBooking.eventSummary,
+          rsvp_count: newBooking.rsvpCount,
         });
       } catch {
         // Ignore Supabase errors
@@ -608,6 +639,45 @@ export function AppProvider({ children }) {
     }
   };
 
+  const toggleEventRsvp = (bookingId) => {
+    let rsvpedIds = [];
+    try {
+      rsvpedIds = JSON.parse(localStorage.getItem('campusflow_rsvps') || '[]');
+    } catch {
+      rsvpedIds = [];
+    }
+    const alreadyRsvped = rsvpedIds.includes(bookingId);
+    const delta = alreadyRsvped ? -1 : 1;
+    const nextIds = alreadyRsvped
+      ? rsvpedIds.filter((id) => id !== bookingId)
+      : [...rsvpedIds, bookingId];
+    try {
+      localStorage.setItem('campusflow_rsvps', JSON.stringify(nextIds));
+    } catch {
+      // Ignore storage errors
+    }
+
+    let nextCount = 0;
+    setState((prev) => ({
+      ...prev,
+      bookings: prev.bookings.map((b) => {
+        if (b.id !== bookingId) return b;
+        nextCount = Math.max(0, (b.rsvpCount || 0) + delta);
+        return { ...b, rsvpCount: nextCount };
+      }),
+    }));
+
+    if (supabase) {
+      try {
+        supabase.from('bookings').update({ rsvp_count: nextCount }).eq('id', bookingId);
+      } catch {
+        // Ignore Supabase errors
+      }
+    }
+
+    return !alreadyRsvped;
+  };
+
   const setRole = (nextRole) => {
     if (!['student', 'club_admin', 'faculty_admin'].includes(nextRole)) return;
     setState((prev) => ({
@@ -631,6 +701,7 @@ export function AppProvider({ children }) {
     role: state.role,
     tickets: state.tickets,
     bookings: state.bookings,
+    clubs: state.clubs,
     currentUser: state.currentUser,
     rooms: INITIAL_ROOMS,
     campusBlocks: CAMPUS_BLOCKS,
@@ -643,6 +714,7 @@ export function AppProvider({ children }) {
     bookResource,
     updateBookingStatus,
     decideBookingByToken,
+    toggleEventRsvp,
     setRole,
     toggleRole,
     login,

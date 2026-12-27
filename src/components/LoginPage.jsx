@@ -26,7 +26,7 @@ const ENGINE_STEPS = [
   },
 ];
 
-export default function LoginPage({ theme, onToggleTheme, onLogin }) {
+export default function LoginPage({ theme, onToggleTheme, onLogin, onOpenExplore }) {
   const { loginWithCredentials } = useApp();
   const [activeNav, setActiveNav] = useState("Overview");
   const [email, setEmail] = useState("");
@@ -73,13 +73,15 @@ export default function LoginPage({ theme, onToggleTheme, onLogin }) {
           {[
             { label: "Overview", target: "hero-section" },
             { label: "How It Works", target: "engine-section" },
-            { label: "Live Capabilities", target: "engine-section" },
+            { label: "Explore Campus", action: onOpenExplore },
             { label: "Sign In", target: "signin-section" },
           ].map((item) => (
             <button
               key={item.label}
               type="button"
-              onClick={() => scrollToSection(item.target, item.label)}
+              onClick={() =>
+                item.action ? item.action() : scrollToSection(item.target, item.label)
+              }
               className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
                 activeNav === item.label
                   ? "bg-[#3A302B] text-white"
@@ -142,11 +144,11 @@ export default function LoginPage({ theme, onToggleTheme, onLogin }) {
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection("signin-section", "Sign In")}
+            onClick={onOpenExplore}
             className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#FAF6EF]/80 px-4 py-2.5 text-xs font-semibold text-[#2E2925] transition-colors hover:border-[#72B0AB] dark:border-white/[0.12] dark:bg-[#2F2723]/80 dark:text-[#F5ECE2]"
           >
-            <ShieldCheck className="h-3.5 w-3.5 text-[#2F6662] dark:text-[#72B0AB]" />
-            <span>Explore Demo Roles</span>
+            <Sparkles className="h-3.5 w-3.5 text-[#2F6662] dark:text-[#72B0AB]" />
+            <span>Explore Campus Showcase</span>
           </button>
           <button
             type="button"
