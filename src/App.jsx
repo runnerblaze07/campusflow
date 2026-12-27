@@ -26,7 +26,11 @@ import LoginPage from './components/LoginPage';
 import Select from './components/ui/Select';
 import TicketDrawer from './components/TicketDrawer';
 import ToastContainer from './components/ui/Toast';
+import VenueTimeline from './components/VenueTimeline';
+import ExpressApprovalView from './components/ExpressApprovalView';
 import { classifyAndRoute } from './lib/automation';
+import { buildApprovalUrl, buildMailtoHref, dispatchApprovalEmail } from './lib/emailApproval';
+import { generateAllotmentSlip } from './lib/allotmentSlip';
 
 const CampusHeatmap = lazy(() => import('./components/CampusHeatmap'));
 const CommandPalette = lazy(() => import('./components/CommandPalette'));
@@ -96,6 +100,7 @@ export default function App() {
     resolveTicket,
     bookResource,
     updateBookingStatus,
+    decideBookingByToken,
     setRole,
     login,
     logout,
@@ -177,7 +182,18 @@ export default function App() {
   const [startTime, setStartTime] = useState('10:00');
   const [endTime, setEndTime] = useState('11:00');
   const [purpose, setPurpose] = useState('');
+  const [facultyEmail, setFacultyEmail] = useState('faculty.ops@campus.edu');
   const [bookingFeedback, setBookingFeedback] = useState(null);
+
+  // Express Approval URL detection (?approve=<id>&token=<token>)
+  const [expressParams, setExpressParams] = useState(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const approveId = params.get('approve');
+    const token = params.get('token');
+    const intent = params.get('intent');
+    return approveId && token ? { approveId, token, intent } : null;
+  });
 
   const normalizedIssues = useMemo(
     () =>
@@ -242,7 +258,26 @@ export default function App() {
         !blockName || String(t.location || '').toLowerCase().includes(blockName);
       const matchesCritical =
         !criticalOnly || (!isResolved && (t.priority === 'Critical' || (t.slaHours ?? 24) <= 2));
-      if (!isAuthenticated) {
+      if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
+  if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
@@ -348,7 +383,7 @@ export default function App() {
     setPhoto(null);
   };
 
-  const handleBookingSubmit = (e) => {
+  const handleBookingSubmit = async (e) => {
     e.preventDefault();
     if (!room.trim() || !date || !startTime || !endTime) return;
     const res = bookResource({
@@ -357,11 +392,18 @@ export default function App() {
       startTime,
       endTime,
       purpose: purpose.trim() || 'Scheduled Session',
-      bookedBy: role === 'club_admin' ? clubName : 'Faculty Admin',
+      bookedBy: role === 'club_admin' ? clubName : 'Faculty Request',
+      facultyEmail: facultyEmail.trim() || 'faculty.ops@campus.edu',
     });
     setBookingFeedback(res);
     if (res.success) {
       setPurpose('');
+      const emailRes = await dispatchApprovalEmail(res.booking);
+      if (emailRes.sent) {
+        addToast(`Approval email sent to ${res.booking.facultyEmail}`);
+      } else {
+        addToast('SMTP not configured — use Email App or Copy Link below');
+      }
     }
   };
 
@@ -418,6 +460,25 @@ export default function App() {
     },
   }[activeTab];
 
+  if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <LoginPage
@@ -449,7 +510,26 @@ export default function App() {
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeTab === item.id;
-              if (!isAuthenticated) {
+              if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
+  if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
@@ -948,7 +1028,26 @@ export default function App() {
                         const badgeClass =
                           PRIORITY_BADGE[ticket.priority] || PRIORITY_BADGE.Low;
 
-                        if (!isAuthenticated) {
+                        if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
+  if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
@@ -997,7 +1096,26 @@ export default function App() {
                               {(() => {
                                 const slaText = getSlaCountdown(ticket.slaDeadline, ticket.status);
                                 const isBreached = slaText === 'Breached';
-                                if (!isAuthenticated) {
+                                if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
+  if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
@@ -1171,6 +1289,8 @@ export default function App() {
           {/* Tab 3: Book Resource */}
           {activeTab === 'bookings' && (
             <section className="space-y-6">
+              <VenueTimeline room={room} date={date} bookings={bookings} />
+
               {role === 'faculty_admin' &&
                 bookings.some((b) => b.approvalStatus === 'Pending') && (
                   <div className="rounded-3xl border border-[#EEDBBF] bg-white p-5 dark:border-[#35302B] dark:bg-[#262320]">
@@ -1314,6 +1434,20 @@ export default function App() {
 
                       <div>
                         <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                          Faculty Approver Email *
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={facultyEmail}
+                          onChange={(e) => setFacultyEmail(e.target.value)}
+                          placeholder="faculty.ops@campus.edu"
+                          className="w-full rounded-2xl border border-[#EEDBBF] bg-[#FFF8EE]/60 px-3.5 py-2.5 text-sm text-[#161616] placeholder-neutral-400 focus:border-[#72B0AB] focus:outline-none dark:border-[#35302B] dark:bg-[#1F1D1B] dark:text-white dark:placeholder-neutral-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
                           Purpose
                         </label>
                         <input
@@ -1330,11 +1464,7 @@ export default function App() {
                         className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#72B0AB] px-4 py-2.5 text-sm font-semibold text-[#161616] transition-opacity hover:opacity-90"
                       >
                         <Calendar className="h-4 w-4" />
-                        <span>
-                          {role === 'club_admin'
-                            ? 'Request Booking (Pending Approval)'
-                            : 'Check & Book Slot'}
-                        </span>
+                        <span>Request Booking (Pending Faculty Approval)</span>
                       </button>
                     </form>
                   )}
@@ -1416,6 +1546,36 @@ export default function App() {
                           <p className="text-neutral-400">
                             {b.startTime}–{b.endTime}
                           </p>
+                          {b.approvalStatus === 'Approved' && (
+                            <button
+                              type="button"
+                              onClick={() => generateAllotmentSlip(b)}
+                              className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#72B0AB]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#2F6662] hover:bg-[#72B0AB]/30 dark:text-[#72B0AB]"
+                            >
+                              <FileDown className="h-3 w-3" />
+                              <span>Allotment Slip</span>
+                            </button>
+                          )}
+                          {b.approvalStatus === 'Pending' && b.approvalToken && (
+                            <div className="mt-1 flex items-center justify-end gap-1.5">
+                              <a
+                                href={buildMailtoHref(b)}
+                                className="rounded-full border border-[#261F1B]/[0.12] px-2 py-0.5 text-[10px] font-medium hover:border-[#72B0AB] dark:border-white/[0.12]"
+                              >
+                                Email App
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(buildApprovalUrl(b, 'approve'));
+                                  addToast('Approval link copied');
+                                }}
+                                className="rounded-full border border-[#261F1B]/[0.12] px-2 py-0.5 text-[10px] font-medium hover:border-[#72B0AB] dark:border-white/[0.12]"
+                              >
+                                Copy Link
+                              </button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))}
@@ -1485,7 +1645,26 @@ export default function App() {
                           const canManage =
                             adminBranch === 'All Branches' || adminBranch === reqBranch;
 
-                          if (!isAuthenticated) {
+                          if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
+  if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}
@@ -1568,15 +1747,27 @@ export default function App() {
                           {b.bookedBy} · {b.date} ({b.startTime}–{b.endTime})
                         </p>
                       </div>
-                      <span
-                        className={`text-xs font-semibold ${
-                          b.approvalStatus === 'Approved'
-                            ? 'text-[#4D8B86] dark:text-[#72B0AB]'
-                            : 'text-red-600 dark:text-red-400'
-                        }`}
-                      >
-                        {b.approvalStatus}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-xs font-semibold ${
+                            b.approvalStatus === 'Approved'
+                              ? 'text-[#4D8B86] dark:text-[#72B0AB]'
+                              : 'text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {b.approvalStatus}
+                        </span>
+                        {b.approvalStatus === 'Approved' && (
+                          <button
+                            type="button"
+                            onClick={() => generateAllotmentSlip(b)}
+                            className="inline-flex items-center gap-1 rounded-full bg-[#72B0AB]/20 px-2.5 py-0.5 text-[11px] font-semibold text-[#2F6662] hover:bg-[#72B0AB]/30 dark:text-[#72B0AB]"
+                          >
+                            <FileDown className="h-3 w-3" />
+                            <span>Allotment Slip</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1591,7 +1782,26 @@ export default function App() {
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
-          if (!isAuthenticated) {
+          if (expressParams) {
+    const targetBooking = bookings.find((b) => b.id === expressParams.approveId) || null;
+    return (
+      <ExpressApprovalView
+        booking={targetBooking}
+        token={expressParams.token}
+        intent={expressParams.intent}
+        onDecide={(id, tok, status, remark) => {
+          decideBookingByToken(id, tok, status, remark);
+          addToast(`Booking ${status}`);
+        }}
+        onExit={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setExpressParams(null);
+        }}
+      />
+    );
+  }
+
+  if (!isAuthenticated) {
     return (
       <LoginPage
         theme={theme}

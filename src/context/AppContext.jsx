@@ -118,6 +118,10 @@ function mapDbBooking(row) {
     bookedBy: row.booked_by || row.bookedBy || 'Campus User',
     branch: row.branch || 'Student Affairs',
     approvalStatus: row.approval_status ?? row.status ?? row.approvalStatus ?? 'Pending',
+    facultyEmail: row.faculty_email || row.facultyEmail || 'faculty@campus.edu',
+    approvalToken: row.approval_token || row.approvalToken || '',
+    facultyRemark: row.faculty_remark || row.facultyRemark || '',
+    decidedAt: row.decided_at || row.decidedAt || null,
   };
 }
 
@@ -491,6 +495,11 @@ export function AppProvider({ children }) {
 
     const roomName = payload.room || payload.resource || 'Campus Room';
     const bookedBy = payload.bookedBy || state.currentUser.name;
+    const approvalToken =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `tok-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
     const newBooking = {
       id: `bkg-${Date.now()}`,
       room: roomName,
@@ -500,7 +509,11 @@ export function AppProvider({ children }) {
       purpose: payload.purpose || 'Scheduled Session',
       bookedBy,
       branch: payload.branch || inferBookingBranch(roomName, bookedBy),
-      approvalStatus: state.role === 'faculty_admin' ? 'Approved' : 'Pending',
+      facultyEmail: payload.facultyEmail || 'faculty@campus.edu',
+      approvalToken,
+      approvalStatus: 'Pending',
+      facultyRemark: '',
+      decidedAt: null,
     };
 
     setState((prev) => ({
@@ -519,6 +532,8 @@ export function AppProvider({ children }) {
           purpose: newBooking.purpose,
           booked_by: newBooking.bookedBy,
           branch: newBooking.branch,
+          faculty_email: newBooking.facultyEmail,
+          approval_token: newBooking.approvalToken,
           approval_status: newBooking.approvalStatus,
         });
       } catch {
@@ -535,13 +550,16 @@ export function AppProvider({ children }) {
     };
   };
 
-  const updateBookingStatus = (bookingId, status) => {
+  const updateBookingStatus = (bookingId, status, remark = '') => {
     if (state.role !== 'faculty_admin') return;
     if (status !== 'Approved' && status !== 'Rejected') return;
+    const decidedAt = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       bookings: prev.bookings.map((b) =>
-        b.id === bookingId ? { ...b, approvalStatus: status } : b
+        b.id === bookingId
+          ? { ...b, approvalStatus: status, facultyRemark: remark, decidedAt }
+          : b
       ),
     }));
 
@@ -549,8 +567,41 @@ export function AppProvider({ children }) {
       try {
         supabase
           .from('bookings')
-          .update({ approval_status: status })
+          .update({
+            approval_status: status,
+            faculty_remark: remark,
+            decided_at: decidedAt,
+          })
           .eq('id', bookingId);
+      } catch {
+        // Ignore Supabase errors
+      }
+    }
+  };
+
+  const decideBookingByToken = (bookingId, token, status, remark = '') => {
+    if (status !== 'Approved' && status !== 'Rejected') return;
+    const decidedAt = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      bookings: prev.bookings.map((b) =>
+        b.id === bookingId && b.approvalToken === token && b.approvalStatus === 'Pending'
+          ? { ...b, approvalStatus: status, facultyRemark: remark, decidedAt }
+          : b
+      ),
+    }));
+
+    if (supabase) {
+      try {
+        supabase
+          .from('bookings')
+          .update({
+            approval_status: status,
+            faculty_remark: remark,
+            decided_at: decidedAt,
+          })
+          .eq('id', bookingId)
+          .eq('approval_token', token);
       } catch {
         // Ignore Supabase errors
       }
@@ -591,6 +642,7 @@ export function AppProvider({ children }) {
     resolveTicket,
     bookResource,
     updateBookingStatus,
+    decideBookingByToken,
     setRole,
     toggleRole,
     login,
